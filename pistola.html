@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pistola Inalámbrica | CajaPOS Pro</title>
+    <title>Pistola de Escaneo | CajaPOS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -12,97 +12,101 @@
             border-radius: 1rem !important;
             object-fit: cover !important;
             width: 100% !important;
-            max-height: 46vh !important;
+            max-height: 44vh !important;
         }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
 
+    <!-- Barra superior simple -->
     <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
         <div>
             <div class="flex items-center gap-2">
-                <h1 class="text-sm font-extrabold text-white">PISTOLA CAJAPOS</h1>
-                <span id="wakelock-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pantalla Activa</span>
+                <span class="text-base font-black tracking-tight text-white">PISTOLA DE CÁMARA</span>
+                <span id="wakelock-badge" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Pantalla encendida</span>
             </div>
-            <div class="flex items-center gap-1.5 mt-0.5">
-                <span id="conn-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                <span id="conn-text" class="text-xs text-slate-400">Sin vincular</span>
+            <div class="flex items-center gap-2 mt-0.5">
+                <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span id="conn-text" class="text-xs font-medium text-slate-300">Paso 1: Ingresa el PIN de 4 números</span>
             </div>
         </div>
-        <button type="button" onclick="togglePinPanel()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
-            PIN Caja
+        <button type="button" onclick="togglePinPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold">
+            Cambiar PIN
         </button>
     </header>
 
-    <main class="flex-1 max-w-md w-full mx-auto p-3.5 space-y-3 flex flex-col">
+    <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-4 flex flex-col">
 
-        <!-- Panel PIN de 4 dígitos -->
-        <div id="pin-panel" class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-amber-300">PIN de 4 dígitos del Notebook:</span>
-                <span class="text-[11px] text-slate-400">Ej. 4829</span>
+        <!-- Paso 1 y 2: PIN de 4 dígitos -->
+        <section id="pin-panel" class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div class="text-center space-y-1">
+                <p class="text-sm font-bold text-white">Escribe los 4 números que ves en la pantalla del PC</p>
+                <p class="text-xs text-slate-400">Al conectar se encenderá la cámara automáticamente</p>
             </div>
+
             <div class="flex gap-2">
                 <input type="tel" inputmode="numeric" id="pin-input" maxlength="4" placeholder="0000"
-                    class="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-2xl font-mono font-black text-center tracking-[0.3em] text-amber-400 outline-none">
-                <button type="button" onclick="connectRoom()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">
-                    Vincular
+                    class="flex-1 px-3 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl text-2xl font-mono font-black text-center tracking-[0.35em] text-amber-400 outline-none">
+                <button type="button" onclick="connectRoom()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">
+                    Conectar
                 </button>
             </div>
-            <div class="grid grid-cols-5 gap-1.5">
-                <button type="button" onclick="addDigit('1')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">1</button>
-                <button type="button" onclick="addDigit('2')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">2</button>
-                <button type="button" onclick="addDigit('3')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">3</button>
-                <button type="button" onclick="addDigit('4')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">4</button>
-                <button type="button" onclick="addDigit('5')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">5</button>
-                <button type="button" onclick="addDigit('6')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">6</button>
-                <button type="button" onclick="addDigit('7')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">7</button>
-                <button type="button" onclick="addDigit('8')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">8</button>
-                <button type="button" onclick="addDigit('9')" class="py-2.5 rounded-lg bg-slate-800 active:bg-amber-600 font-bold">9</button>
-                <button type="button" onclick="clearDigits()" class="py-2.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-xs">Borrar</button>
-            </div>
-        </div>
 
-        <!-- Multiplicador de cantidad -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-400 font-semibold">Cantidad por lectura:</span>
-                <span id="qty-label" class="text-emerald-400 font-bold">x1</span>
+            <div class="grid grid-cols-5 gap-2 pt-1">
+                <button type="button" onclick="addDigit('1')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">1</button>
+                <button type="button" onclick="addDigit('2')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">2</button>
+                <button type="button" onclick="addDigit('3')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">3</button>
+                <button type="button" onclick="addDigit('4')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">4</button>
+                <button type="button" onclick="addDigit('5')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">5</button>
+                <button type="button" onclick="addDigit('6')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">6</button>
+                <button type="button" onclick="addDigit('7')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">7</button>
+                <button type="button" onclick="addDigit('8')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">8</button>
+                <button type="button" onclick="addDigit('9')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">9</button>
+                <button type="button" onclick="clearDigits()" class="py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Borrar</button>
             </div>
-            <div class="grid grid-cols-5 gap-1.5">
-                <button type="button" onclick="setQty(1)" class="qty-btn py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs" data-q="1">x1</button>
-                <button type="button" onclick="setQty(6)" class="qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-q="6">x6</button>
-                <button type="button" onclick="setQty(12)" class="qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-q="12">x12</button>
-                <button type="button" onclick="setQty(24)" class="qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-q="24">x24</button>
-                <input type="number" id="custom-qty" min="0.1" step="0.1" value="1" oninput="setQty(Number(this.value) || 1, true)"
-                    class="px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-center text-xs font-bold text-emerald-400 outline-none">
-            </div>
-        </div>
+        </section>
 
-        <!-- Cámara en vivo -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <!-- Cantidad por lectura -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300">¿Cuántos sumas por cada código?</span>
+                <span id="qty-label" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold text-xs">x1 unidad</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+                <button type="button" onclick="setQty(1)" class="qty-btn py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-sm" data-q="1">x1</button>
+                <button type="button" onclick="setQty(6)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="6">x6</button>
+                <button type="button" onclick="setQty(12)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="12">x12</button>
+                <button type="button" onclick="setQty(24)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="24">x24</button>
+                <input type="number" id="custom-qty" min="0.1" step="0.1" value="1" aria-label="Cantidad personalizada" oninput="setQty(Number(this.value) || 1, true)"
+                    class="px-2 py-2 bg-slate-950 border border-slate-700 rounded-xl text-center text-sm font-extrabold text-emerald-400 outline-none">
+            </div>
+        </section>
+
+        <!-- Visor de cámara y gatillo -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-xl">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-                    <button type="button" id="mode-trigger" onclick="setMode('trigger')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white">Gatillo</button>
-                    <button type="button" id="mode-cont" onclick="setMode('continuous')" class="px-2.5 py-1 rounded-lg text-slate-400">Continuo</button>
+                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+                    <button type="button" id="mode-trigger" onclick="setMode('trigger')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white">Con gatillo</button>
+                    <button type="button" id="mode-cont" onclick="setMode('continuous')" class="px-3 py-1.5 rounded-lg text-slate-400">Automático</button>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" id="torch-btn" onclick="toggleTorch()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">Luz</button>
-                    <button type="button" onclick="toggleCamera()" id="cam-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-                        Encender Cámara
+                <div class="flex items-center gap-2">
+                    <button type="button" id="torch-btn" onclick="toggleTorch()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">Linterna</button>
+                    <button type="button" onclick="toggleCamera()" id="cam-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                        Abrir cámara
                     </button>
                 </div>
             </div>
 
-            <div id="reader-box" class="bg-black rounded-xl overflow-hidden border border-slate-800 relative min-h-[210px] flex items-center justify-center">
+            <div id="reader-box" class="bg-black rounded-2xl overflow-hidden border border-slate-800 relative min-h-[220px] flex items-center justify-center">
                 <div id="reader" class="w-full"></div>
-                <div id="reader-placeholder" class="text-center p-4 text-xs text-slate-400">
-                    Toca <strong>Encender Cámara</strong> para activar el visor en vivo.
+                <div id="reader-placeholder" class="text-center p-5 space-y-1">
+                    <p class="text-sm font-bold text-slate-200">Cámara lista para usar</p>
+                    <p class="text-xs text-slate-400">Toca <strong>Abrir cámara</strong> o ingresa el PIN para iniciar.</p>
                 </div>
                 <div id="laser-overlay" class="hidden pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <div id="laser-line" class="w-4/5 h-0.5 bg-slate-400/60"></div>
-                    <span id="laser-msg" class="mt-2 px-2.5 py-0.5 rounded-full bg-slate-950/85 text-[10px] font-semibold text-slate-200 border border-slate-700">
-                        Mantén el GATILLO para leer
+                    <div id="laser-line" class="w-4/5 h-1 bg-slate-400/60 rounded-full"></div>
+                    <span id="laser-msg" class="mt-2.5 px-3 py-1 rounded-full bg-slate-950/90 text-xs font-bold text-slate-100 border border-slate-700">
+                        Mantén apretado el botón de abajo
                     </span>
                 </div>
             </div>
@@ -110,18 +114,18 @@
             <button type="button" id="trigger-btn"
                 onmousedown="setTrigger(true)" onmouseup="setTrigger(false)" onmouseleave="setTrigger(false)"
                 ontouchstart="setTrigger(true, event)" ontouchend="setTrigger(false, event)" ontouchcancel="setTrigger(false, event)"
-                class="w-full py-5 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 text-white font-extrabold text-base tracking-wide shadow-xl flex items-center justify-center gap-2 touch-none">
-                <span id="trigger-label">MANTENER PARA ESCANEAR</span>
+                class="w-full py-5 px-4 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 active:from-rose-500 active:to-rose-700 text-white font-black text-base tracking-wide shadow-xl flex items-center justify-center touch-none">
+                <span id="trigger-label">MANTÉN APRETADO PARA ESCANEAR</span>
             </button>
-        </div>
+        </section>
 
-        <!-- Historial de envíos -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Últimos envíos al Notebook</div>
+        <!-- Últimos códigos enviados -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold text-slate-300">Últimos códigos enviados al PC</div>
             <div id="log-list" class="space-y-1.5 text-xs">
-                <div class="text-slate-500 text-center py-2">Sin lecturas enviadas aún.</div>
+                <div class="text-slate-500 text-center py-2">Aún no has escaneado ningún código.</div>
             </div>
-        </div>
+        </section>
     </main>
 
     <script>
@@ -168,217 +172,3 @@
             $('qty-label').textContent = `x${qty}`;
             document.querySelectorAll('.qty-btn').forEach(b => {
                 const on = !custom && Number(b.dataset.q) === qty;
-                b.className = 'qty-btn py-2 rounded-xl font-bold text-xs ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300');
-            });
-        }
-
-        function setMode(m) {
-            mode = m;
-            const isTrig = m === 'trigger';
-            $('mode-trigger').className = 'px-2.5 py-1 rounded-lg ' + (isTrig ? 'bg-sky-600 text-white' : 'text-slate-400');
-            $('mode-cont').className = 'px-2.5 py-1 rounded-lg ' + (!isTrig ? 'bg-emerald-600 text-white' : 'text-slate-400');
-            $('trigger-btn').classList.toggle('hidden', !isTrig);
-            triggerHeld = !isTrig;
-            updateLaserVisual();
-        }
-
-        function setTrigger(down, ev) {
-            if (ev && ev.cancelable) ev.preventDefault();
-            if (mode !== 'trigger') return;
-            triggerHeld = down;
-            if (down && navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
-            updateLaserVisual();
-        }
-
-        function updateLaserVisual() {
-            const line = $('laser-line'), msg = $('laser-msg'), lbl = $('trigger-label');
-            if (mode === 'continuous') {
-                line.className = 'w-4/5 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]';
-                msg.textContent = 'LECTURA CONTINUA ACTIVA';
-            } else if (triggerHeld) {
-                line.className = 'w-4/5 h-1 bg-rose-500 shadow-[0_0_14px_#f43f5e]';
-                msg.textContent = 'DISPARANDO... SUELTA AL LEER';
-                lbl.textContent = 'ESCANEANDO...';
-            } else {
-                line.className = 'w-4/5 h-0.5 bg-slate-400/60';
-                msg.textContent = 'Mantén el GATILLO para leer';
-                lbl.textContent = 'MANTENER PARA ESCANEAR';
-            }
-        }
-
-        function setConnStatus(state, txt) {
-            const dot = $('conn-dot'), el = $('conn-text');
-            el.textContent = txt;
-            if (state === 'ok') { dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.className = 'text-xs text-emerald-400 font-semibold'; }
-            else if (state === 'wait') { dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'; el.className = 'text-xs text-amber-300'; }
-            else { dot.className = 'w-2 h-2 rounded-full bg-rose-500'; el.className = 'text-xs text-rose-400'; }
-        }
-
-        function connectRoom(directDigits, isRetry) {
-            if (typeof Peer === 'undefined') { setTimeout(() => connectRoom(directDigits, isRetry), 600); return; }
-            const digits = String(directDigits || $('pin-input').value || '').replace(/\D/g, '');
-            if (digits.length !== 4) { alert('Ingresa los 4 dígitos que muestra el notebook.'); return; }
-            if (!isRetry) retryCount = 0;
-            targetDigits = digits;
-            wantsConn = true;
-            $('pin-input').value = digits;
-            setConnStatus('wait', `Conectando a Caja ${digits}...`);
-            try { if (peer) peer.destroy(); } catch (e) {}
-            peer = new Peer({ debug: 0 });
-            peer.on('open', () => {
-                const c = peer.connect('cajapos-pro-CAJA' + digits, { reliable: true });
-                conn = c;
-                c.on('open', () => {
-                    retryCount = 0;
-                    setConnStatus('ok', `Vinculado a Caja ${digits}`);
-                    $('pin-panel').classList.add('hidden');
-                    beep(true);
-                    if (navigator.vibrate) try { navigator.vibrate([80, 50, 80]); } catch (e) {}
-                    if (!camActive) startCamera();
-                });
-                c.on('data', (m) => {
-                    if (!m || m.type !== 'ACK') return;
-                    const item = logs.find(x => x.msgId === m.msgId);
-                    if (item) { item.acked = true; item.ok = m.ok !== false; renderLogs(); }
-                });
-                c.on('close', () => {
-                    conn = null;
-                    if (wantsConn) { setConnStatus('err', 'Desconectado. Reconectando...'); scheduleRetry(); }
-                });
-                c.on('error', () => {
-                    conn = null;
-                    if (wantsConn) scheduleRetry();
-                });
-            });
-            peer.on('error', (err) => {
-                if (wantsConn) {
-                    setConnStatus('err', err && err.type === 'peer-unavailable' ? `Caja ${digits} no encontrada` : 'Reintentando enlace...');
-                    scheduleRetry();
-                }
-            });
-        }
-
-        function scheduleRetry() {
-            clearTimeout(retryTimer);
-            retryCount++;
-            if (retryCount > 12) { setConnStatus('err', 'Sin conexión. Revisa el PIN.'); $('pin-panel').classList.remove('hidden'); return; }
-            retryTimer = setTimeout(() => connectRoom(targetDigits, true), Math.min(6000, 1200 * retryCount));
-        }
-
-        async function toggleCamera() {
-            if (camActive) await stopCamera();
-            else await startCamera();
-        }
-
-        async function startCamera() {
-            if (camActive) return;
-            if (typeof Html5Qrcode === 'undefined') { setTimeout(startCamera, 600); return; }
-            $('reader-placeholder').classList.add('hidden');
-            $('laser-overlay').classList.remove('hidden');
-            try {
-                const cfg = { verbose: false };
-                if (window.Html5QrcodeSupportedFormats) {
-                    const F = Html5QrcodeSupportedFormats;
-                    cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE];
-                }
-                scanner = new Html5Qrcode('reader', cfg);
-                camActive = true;
-                $('cam-btn').textContent = 'Apagar Cámara';
-                await scanner.start(
-                    { facingMode: 'environment' },
-                    { fps: 15, qrbox: { width: 260, height: 140 } },
-                    (code) => {
-                        if (mode === 'continuous' || triggerHeld) sendCode(code);
-                    },
-                    () => {}
-                );
-                const v = document.querySelector('#reader video');
-                if (v) { v.setAttribute('playsinline', 'true'); v.setAttribute('muted', 'true'); }
-                try {
-                    const caps = scanner.getRunningTrackCameraCapabilities();
-                    if (caps && caps.torchFeature && caps.torchFeature().isSupported()) $('torch-btn').classList.remove('hidden');
-                } catch (e) {}
-            } catch (err) {
-                camActive = false;
-                $('cam-btn').textContent = 'Encender Cámara';
-                $('laser-overlay').classList.add('hidden');
-                $('reader-placeholder').classList.remove('hidden');
-                alert('No se pudo abrir la cámara en vivo: ' + (err && err.message ? err.message : 'revisa permisos de cámara en el navegador.'));
-            }
-        }
-
-        async function stopCamera() {
-            camActive = false;
-            torchOn = false;
-            $('torch-btn').classList.add('hidden');
-            $('cam-btn').textContent = 'Encender Cámara';
-            $('laser-overlay').classList.add('hidden');
-            $('reader-placeholder').classList.remove('hidden');
-            if (scanner) {
-                try { await scanner.stop(); } catch (e) {}
-                try { scanner.clear(); } catch (e) {}
-                scanner = null;
-            }
-        }
-
-        async function toggleTorch() {
-            if (!scanner) return;
-            try {
-                torchOn = !torchOn;
-                await scanner.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
-                $('torch-btn').textContent = torchOn ? 'Apagar Luz' : 'Luz';
-            } catch (e) {}
-        }
-
-        function sendCode(code) {
-            const clean = String(code || '').trim();
-            if (!clean) return;
-            const now = Date.now();
-            if (clean === lastCode && now - lastTime < 1400) return;
-            lastCode = clean; lastTime = now;
-            if (!conn || !conn.open) {
-                beep(false);
-                setConnStatus('err', 'Sin conexión al notebook');
-                return;
-            }
-            const msgId = 'M-' + now + '-' + Math.floor(Math.random() * 999);
-            conn.send({ type: 'SCAN', msgId, barcode: clean, qty });
-            beep(true);
-            if (navigator.vibrate) try { navigator.vibrate(100); } catch (e) {}
-            if (mode === 'trigger') setTrigger(false);
-            logs.unshift({ msgId, barcode: clean, qty, acked: false, ok: true, time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
-            if (logs.length > 6) logs.length = 6;
-            renderLogs();
-        }
-
-        function renderLogs() {
-            $('log-list').innerHTML = logs.map(x => {
-                const st = !x.acked
-                    ? '<span class="text-amber-300 text-[11px]">Enviando...</span>'
-                    : (x.ok ? '<span class="text-emerald-400 font-bold text-[11px]">✓ En PC</span>' : '<span class="text-rose-400 font-bold text-[11px]">⚠ No existe</span>');
-                return `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-                    <span class="font-mono font-bold text-white"><span class="text-sky-400 mr-1.5">x${x.qty}</span>${x.barcode}</span>
-                    <span>${st} <span class="text-slate-500 text-[10px] ml-1">${x.time}</span></span>
-                </div>`;
-            }).join('');
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            lockScreen();
-            const p = new URLSearchParams(location.search).get('pistola') || (location.hash.match(/pistola=(\d{4})/) || [])[1];
-            if (p && /^\d{4}$/.test(p)) {
-                $('pin-input').value = p;
-                $('pin-panel').classList.add('hidden');
-                connectRoom(p, false);
-                startCamera();
-            }
-        });
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                lockScreen();
-                if (wantsConn && (!conn || !conn.open)) scheduleRetry();
-            }
-        });
-    </script>
-</body>
-</html>
