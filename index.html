@@ -27,6 +27,7 @@
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script defer src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
@@ -1084,11 +1085,20 @@
 
         let hostPeer = null;
         let hostConnection = null;
+        let hostMqtt = null;
+        let hostMqttConnected = false;
+        let hostRemoteViaMqtt = false;
         let hostRoomCode = 'CAJA-0000';
         let hostRetryCount = 0;
+        const processedRemoteMsgIds = new Set();
+
+        const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
 
         let mobilePeer = null;
         let mobileConnection = null;
+        let mobileMqtt = null;
+        let mobileMqttReady = false;
+        let mobilePeerTimeout = null;
         let mobileScannerInstance = null;
         let mobileTorchOn = false;
         let mobileSentLog = [];
@@ -1406,7 +1416,13 @@
             }
         });
 
-        window.addEventListener('beforeunload', () => { try { saveDataToStorage(); } catch (e) {} });
+        window.addEventListener('beforeunload', () => {
+            try { saveDataToStorage(); } catch (e) {}
+            try { if (hostPeer) hostPeer.destroy(); } catch (e) {}
+            try { if (hostMqtt) hostMqtt.end(true); } catch (e) {}
+            try { if (mobilePeer) mobilePeer.destroy(); } catch (e) {}
+            try { if (mobileMqtt) mobileMqtt.end(true); } catch (e) {}
+        });
 
         function refreshAllUI() {
             renderCart();
@@ -2833,26 +2849,85 @@
             updateHostQRCode();
         }
 
+        function initHostMqttRoom(digits) {
+            if (typeof mqtt === 'undefined') {
+                setTimeout(() => {
+                    if (hostRoomCode.replace(/^CAJA-/i, '') === digits && !hostMqtt) initHostMqttRoom(digits);
+                }, 1200);
+                return;
+            }
+            try {
+                if (hostMqtt) { try { hostMqtt.end(true); } catch (e) {} hostMqtt = null; }
+                hostMqttConnected = false;
+                const toHost = `cajapos/v2/${digits}/to-host`;
+                const toMobile = `cajapos/v2/${digits}/to-mobile`;
+                const client = mqtt.connect(MQTT_BROKER_URL, {
+                    clientId: 'cajapos-pc-' + digits + '-' + Math.random().toString(36).slice(2, 7),
+                    clean: true,
+                    reconnectPeriod: 3000,
+                    connectTimeout: 8000
+                });
+                hostMqtt = client;
+                client.on('connect', () => {
+                    hostMqttConnected = true;
+                    client.subscribe(toHost, { qos: 1 });
+                    if (!hostPeer || hostPeer.disconnected || hostPeer.destroyed) {
+                        updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
+                    }
+                });
+                client.on('message', (topic, message) => {
+                    if (topic !== toHost) return;
+                    let payload = null;
+                    try { payload = JSON.parse(message.toString()); } catch (e) { return; }
+                    if (!payload) return;
+                    if (payload.type === 'HELLO' || payload.type === 'PING') {
+                        if (!hostRemoteViaMqtt && !(hostConnection && hostConnection.open)) {
+                            hostRemoteViaMqtt = true;
+                            updateHostConnectionUI('connected', 'Celular conectado y listo');
+                            playBeep('cash');
+                            showToast('Celular vinculado como pistola', 'success');
+                        }
+                        try {
+                            client.publish(toMobile, JSON.stringify({ type: payload.type === 'HELLO' ? 'WELCOME' : 'PONG' }));
+                        } catch (e) {}
+                        return;
+                    }
+                    if (payload.type === 'SCAN' && payload.barcode) {
+                        handleIncomingRemoteBarcode(payload.barcode, Number(payload.qty) || 1, payload.msgId, null, (ack) => {
+                            try { client.publish(toMobile, JSON.stringify(ack)); } catch (e) {}
+                        });
+                    }
+                });
+                client.on('offline', () => { hostMqttConnected = false; });
+                client.on('error', () => { hostMqttConnected = false; });
+            } catch (e) {}
+        }
+
         function initHostPeerRoom(forceNew) {
             const saved = safeStorageGet(STORAGE_KEYS.HOST_ROOM);
             const code = (!forceNew && saved && /^CAJA-\d{4}$/.test(saved)) ? saved : generateShortRoomCode();
             setHostRoom(code);
+            const digits = code.replace(/^CAJA-/i, '');
+            hostRemoteViaMqtt = false;
+            initHostMqttRoom(digits);
 
             if (typeof Peer === 'undefined') {
-                updateHostConnectionUI('error', 'Preparando conexión...');
+                if (!hostMqttConnected) updateHostConnectionUI('error', 'Preparando conexión...');
                 setTimeout(() => { if (!hostPeer) initHostPeerRoom(false); }, 1500);
                 return;
             }
             try {
                 if (hostPeer) { try { hostPeer.destroy(); } catch (e) {} hostPeer = null; }
                 hostConnection = null;
-                updateHostConnectionUI('waiting', 'Preparando enlace...');
+                updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
                 const peer = new Peer(sanitizePeerId(hostRoomCode), PEER_CONFIG);
                 hostPeer = peer;
 
                 peer.on('open', () => {
                     hostRetryCount = 0;
-                    updateHostConnectionUI('waiting', `Esperando celular (PIN ${hostRoomCode.replace(/^CAJA-/i, '')})...`);
+                    if (!(hostConnection && hostConnection.open) && !hostRemoteViaMqtt) {
+                        updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
+                    }
                 });
 
                 peer.on('connection', (conn) => {
@@ -2873,7 +2948,9 @@
                     const onGone = () => {
                         if (hostConnection === conn) {
                             hostConnection = null;
-                            updateHostConnectionUI('waiting', `Celular desconectado (PIN ${hostRoomCode.replace(/^CAJA-/i, '')})...`);
+                            if (!hostRemoteViaMqtt) {
+                                updateHostConnectionUI('waiting', `Celular desconectado (PIN ${digits})...`);
+                            }
                         }
                     };
                     conn.on('close', onGone);
@@ -2881,7 +2958,7 @@
                 });
 
                 peer.on('disconnected', () => {
-                    updateHostConnectionUI('waiting', 'Reconectando...');
+                    if (!hostMqttConnected && !hostRemoteViaMqtt) updateHostConnectionUI('waiting', 'Reconectando...');
                     setTimeout(() => { try { if (peer === hostPeer && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500);
                 });
 
@@ -2889,17 +2966,17 @@
                     const type = err && err.type;
                     if (type === 'unavailable-id') {
                         hostRetryCount++;
-                        if (hostRetryCount <= 4) setTimeout(() => initHostPeerRoom(false), 2500);
+                        if (hostRetryCount <= 1) setTimeout(() => initHostPeerRoom(false), 1200);
                         else { hostRetryCount = 0; initHostPeerRoom(true); }
-                    } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
-                        updateHostConnectionUI('error', 'Sin conexión. Reintentando...');
-                        setTimeout(() => { if (peer === hostPeer) initHostPeerRoom(false); }, 5000);
-                    } else {
-                        updateHostConnectionUI('error', 'Toca "Cambiar PIN" para reintentar.');
+                    } else if (!hostMqttConnected) {
+                        if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
+                            updateHostConnectionUI('error', 'Sin conexión. Reintentando...');
+                            setTimeout(() => { if (peer === hostPeer) initHostPeerRoom(false); }, 5000);
+                        }
                     }
                 });
             } catch (e) {
-                updateHostConnectionUI('error', 'Conexión no disponible');
+                if (!hostMqttConnected) updateHostConnectionUI('error', 'Conexión no disponible');
             }
         }
 
@@ -2910,7 +2987,7 @@
         }
 
         function openRemoteLinkModal() {
-            if (!hostPeer || hostPeer.destroyed) initHostPeerRoom(false);
+            if (!hostPeer || hostPeer.destroyed || hostPeer.disconnected) initHostPeerRoom(false);
             else updateHostQRCode();
             openModal('remote-link-modal');
         }
@@ -2950,10 +3027,19 @@
             }
         }
 
-        function handleIncomingRemoteBarcode(rawBarcode, qty, msgId, conn) {
+        function handleIncomingRemoteBarcode(rawBarcode, qty, msgId, conn, mqttReplyFn) {
             const barcode = String(rawBarcode).trim();
             const safeQty = Math.max(0.001, Number(qty) || 1);
             if (!barcode) return;
+
+            if (msgId) {
+                if (processedRemoteMsgIds.has(msgId)) return;
+                processedRemoteMsgIds.add(msgId);
+                if (processedRemoteMsgIds.size > 200) {
+                    const first = processedRemoteMsgIds.values().next().value;
+                    processedRemoteMsgIds.delete(first);
+                }
+            }
 
             const invVisible = !$('view-inventory').classList.contains('hidden');
             const burstVisible = !$('inv-panel-burst').classList.contains('hidden');
@@ -2984,7 +3070,9 @@
                 }
             }
 
-            try { if (conn && conn.open) conn.send({ type: 'ACK', msgId, barcode, qty: safeQty, ok: !!ok }); } catch (e) {}
+            const ackPayload = { type: 'ACK', msgId, barcode, qty: safeQty, ok: !!ok };
+            try { if (conn && conn.open) conn.send(ackPayload); } catch (e) {}
+            try { if (typeof mqttReplyFn === 'function') mqttReplyFn(ackPayload); } catch (e) {}
         }
 
         // Lado celular integrado
@@ -3119,11 +3207,13 @@
         async function exitMobileScannerMode() {
             mobileWantsConnection = false;
             clearTimeout(mobileRetryTimer);
+            clearTimeout(mobilePeerTimeout);
             clearInterval(mobileHeartbeat);
             await stopMobileCamera();
             isGunTriggerPressed = false;
             releaseScreenWakeLock();
             if (mobilePeer) { try { mobilePeer.destroy(); } catch (e) {} mobilePeer = null; mobileConnection = null; }
+            if (mobileMqtt) { try { mobileMqtt.end(true); } catch (e) {} mobileMqtt = null; mobileMqttReady = false; }
             const view = $('mobile-scanner-view');
             view.classList.add('hidden'); view.classList.remove('flex');
             if (!isMobileOrTouchDevice() && (!hostPeer || hostPeer.destroyed)) initHostPeerRoom(false);
@@ -3159,9 +3249,65 @@
             mobileRetryTimer = setTimeout(() => connectMobileToHost(null, mobileTargetDigits, true), wait);
         }
 
+        function handleMobileAckMsg(msg) {
+            if (!msg) return;
+            if (msg.type === 'PONG' || msg.type === 'WELCOME') {
+                mobileLastPong = Date.now();
+                if (!mobileMqttReady) {
+                    mobileMqttReady = true;
+                    onMobileLinkReady(mobileTargetDigits);
+                }
+                return;
+            }
+            if (msg.type === 'ACK') {
+                mobileLastPong = Date.now();
+                const item = mobileSentLog.find(x => x.msgId === msg.msgId);
+                if (item) { item.acked = true; item.ok = msg.ok !== false; renderMobileSentLog(); }
+                if (msg.ok === false) playBeep('error');
+            }
+        }
+
+        function onMobileLinkReady(digits) {
+            mobileRetryCount = 0;
+            mobileLastPong = Date.now();
+            safeStorageSet(STORAGE_KEYS.MOBILE_LAST_ROOM, digits);
+            updateMobileConnUI('connected', `Conectado a Caja ${digits}`);
+            $('mobile-connect-card').classList.add('hidden');
+            playBeep('cash');
+            if (!mobileScannerInstance) startMobileCamera();
+        }
+
+        function connectMobileMqtt(digits) {
+            if (typeof mqtt === 'undefined') return;
+            try {
+                if (mobileMqtt) { try { mobileMqtt.end(true); } catch (e) {} mobileMqtt = null; }
+                mobileMqttReady = false;
+                const toHost = `cajapos/v2/${digits}/to-host`;
+                const toMobile = `cajapos/v2/${digits}/to-mobile`;
+                const client = mqtt.connect(MQTT_BROKER_URL, {
+                    clientId: 'cajapos-mob-' + digits + '-' + Math.random().toString(36).slice(2, 7),
+                    clean: true,
+                    reconnectPeriod: 3000,
+                    connectTimeout: 8000
+                });
+                mobileMqtt = client;
+                client.on('connect', () => {
+                    client.subscribe(toMobile, { qos: 1 }, () => {
+                        try { client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                    });
+                });
+                client.on('message', (topic, message) => {
+                    if (topic !== toMobile) return;
+                    try { handleMobileAckMsg(JSON.parse(message.toString())); } catch (e) {}
+                });
+                client.on('offline', () => { mobileMqttReady = false; });
+                client.on('error', () => { mobileMqttReady = false; });
+            } catch (e) {}
+        }
+
         function connectMobileToHost(event, directCode, isRetry) {
             if (event) event.preventDefault();
-            if (typeof Peer === 'undefined') {
+            if (typeof Peer === 'undefined' && typeof mqtt === 'undefined') {
                 setTimeout(() => { if (!$('mobile-scanner-view').classList.contains('hidden')) connectMobileToHost(null, directCode || undefined); }, 1000);
                 return;
             }
@@ -3175,28 +3321,38 @@
             $('mobile-room-input').value = digits;
             const targetPeerId = sanitizePeerId(`CAJA-${digits}`);
 
+            clearInterval(mobileHeartbeat);
+            clearTimeout(mobilePeerTimeout);
+            if (!isRetry || !mobileMqtt || !mobileMqtt.connected) connectMobileMqtt(digits);
+
+            if (typeof Peer === 'undefined') {
+                updateMobileConnUI('connecting', `Conectando a Caja ${digits}...`);
+                return;
+            }
+
             try {
-                clearInterval(mobileHeartbeat);
                 if (mobilePeer) { try { mobilePeer.destroy(); } catch (e) {} }
                 mobileConnection = null;
-                updateMobileConnUI('connecting', `Conectando a Caja ${digits}...`);
+                if (!mobileMqttReady) updateMobileConnUI('connecting', `Conectando a Caja ${digits}...`);
                 const peer = new Peer(PEER_CONFIG);
                 mobilePeer = peer;
 
                 peer.on('open', () => {
-                    const conn = peer.connect(targetPeerId, { reliable: true });
+                    const conn = peer.connect(targetPeerId, { serialization: 'json' });
                     mobileConnection = conn;
+                    mobilePeerTimeout = setTimeout(() => {
+                        if (!conn.open && !mobileMqttReady && mobileWantsConnection) {
+                            try { conn.close(); } catch (e) {}
+                            scheduleMobileReconnect(500);
+                        }
+                    }, 6000);
                     conn.on('open', () => {
-                        mobileRetryCount = 0;
-                        mobileLastPong = Date.now();
-                        safeStorageSet(STORAGE_KEYS.MOBILE_LAST_ROOM, digits);
-                        updateMobileConnUI('connected', `Conectado a Caja ${digits}`);
-                        $('mobile-connect-card').classList.add('hidden');
-                        playBeep('cash');
-                        if (!mobileScannerInstance) startMobileCamera();
+                        clearTimeout(mobilePeerTimeout);
+                        onMobileLinkReady(digits);
                         mobileHeartbeat = setInterval(() => {
                             try { if (conn.open) conn.send({ type: 'PING' }); } catch (e) {}
-                            if (Date.now() - mobileLastPong > 16000 && mobileWantsConnection) {
+                            try { if (mobileMqtt && mobileMqtt.connected) mobileMqtt.publish(`cajapos/v2/${digits}/to-host`, JSON.stringify({ type: 'PING' })); } catch (e) {}
+                            if (Date.now() - mobileLastPong > 18000 && mobileWantsConnection && !mobileMqttReady) {
                                 clearInterval(mobileHeartbeat);
                                 try { conn.close(); } catch (e) {}
                                 updateMobileConnUI('error', 'Conexión perdida');
@@ -3204,20 +3360,14 @@
                             }
                         }, 5000);
                     });
-                    conn.on('data', (msg) => {
-                        if (!msg) return;
-                        if (msg.type === 'PONG') { mobileLastPong = Date.now(); return; }
-                        if (msg.type === 'ACK') {
-                            mobileLastPong = Date.now();
-                            const item = mobileSentLog.find(x => x.msgId === msg.msgId);
-                            if (item) { item.acked = true; item.ok = msg.ok !== false; renderMobileSentLog(); }
-                            if (msg.ok === false) playBeep('error');
-                        }
-                    });
+                    conn.on('data', handleMobileAckMsg);
                     const onGone = () => {
-                        clearInterval(mobileHeartbeat);
+                        clearTimeout(mobilePeerTimeout);
                         if (mobileConnection === conn) mobileConnection = null;
-                        if (mobileWantsConnection) scheduleMobileReconnect();
+                        if (mobileWantsConnection && !mobileMqttReady) {
+                            clearInterval(mobileHeartbeat);
+                            scheduleMobileReconnect();
+                        }
                     };
                     conn.on('close', onGone);
                     conn.on('error', onGone);
@@ -3226,19 +3376,18 @@
                 peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
 
                 peer.on('error', (err) => {
-                    clearInterval(mobileHeartbeat);
-                    if (err && err.type === 'peer-unavailable') {
+                    clearTimeout(mobilePeerTimeout);
+                    if (err && err.type === 'peer-unavailable' && mobileRetryCount >= 3 && !mobileMqttReady) {
+                        clearInterval(mobileHeartbeat);
                         updateMobileConnUI('error', `Caja ${digits} no encontrada`);
-                        if (mobileRetryCount >= 3) {
-                            $('mobile-connect-card').classList.remove('hidden');
-                            mobileWantsConnection = false;
-                            return;
-                        }
+                        $('mobile-connect-card').classList.remove('hidden');
+                        mobileWantsConnection = false;
+                        return;
                     }
-                    scheduleMobileReconnect();
+                    if (!mobileMqttReady) scheduleMobileReconnect();
                 });
             } catch (e) {
-                scheduleMobileReconnect();
+                if (!mobileMqttReady) scheduleMobileReconnect();
             }
         }
 
@@ -3320,7 +3469,9 @@
             mobileLastCode = barcode;
             mobileLastCodeTime = now;
 
-            if (!mobileConnection || !mobileConnection.open) {
+            const hasPeer = !!(mobileConnection && mobileConnection.open);
+            const hasMqtt = !!(mobileMqtt && mobileMqtt.connected);
+            if (!hasPeer && !hasMqtt) {
                 playBeep('error');
                 showToast('Pistola sin conexión al computador.', 'warning');
                 if (mobileWantsConnection) scheduleMobileReconnect(200);
@@ -3328,8 +3479,15 @@
             }
             const qty = Math.max(0.1, Number(mobileGunQty) || 1);
             const msgId = 'M-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-            try { mobileConnection.send({ type: 'SCAN', msgId, barcode, qty }); }
-            catch (e) { showToast('No se pudo enviar. Reintenta.', 'error'); return; }
+            const payload = { type: 'SCAN', msgId, barcode, qty };
+            let sent = false;
+            if (hasPeer) {
+                try { mobileConnection.send(payload); sent = true; } catch (e) {}
+            }
+            if (hasMqtt && mobileTargetDigits) {
+                try { mobileMqtt.publish(`cajapos/v2/${mobileTargetDigits}/to-host`, JSON.stringify(payload), { qos: 1 }); sent = true; } catch (e) {}
+            }
+            if (!sent) { showToast('No se pudo enviar. Reintenta.', 'error'); return; }
 
             playBeep('success');
             try { if (navigator.vibrate) navigator.vibrate(110); } catch (e) {}
