@@ -23,11 +23,13 @@
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Librerías externas cargadas con defer para no bloquear la navegación -->
+    <!-- Firebase SDK (App + Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <!-- Librerías externas -->
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-    <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
@@ -36,12 +38,6 @@
             object-fit: cover !important;
             width: 100% !important;
             max-height: 240px !important;
-        }
-        #remote-mobile-reader video {
-            border-radius: 1rem !important;
-            object-fit: cover !important;
-            width: 100% !important;
-            max-height: 46vh !important;
         }
         #qr-code-container img, #qr-code-container canvas {
             margin: 0 auto;
@@ -60,45 +56,6 @@
 
     <!-- Notificaciones -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Modal de Acceso Rápido en Celular -->
-    <div id="mobile-welcome-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 text-center">
-            <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto">
-                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></svg>
-            </div>
-            <div>
-                <h2 class="text-xl font-extrabold text-white leading-tight">Usar celular como pistola</h2>
-                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Escribe los <strong>4 números</strong> que aparecen en la pantalla del computador:</p>
-            </div>
-
-            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-                <div id="welcome-pin-display" class="text-4xl font-mono font-black tracking-[0.45em] text-amber-400 pl-3">----</div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 select-none">
-                <button type="button" onclick="appendWelcomePin('1')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">1</button>
-                <button type="button" onclick="appendWelcomePin('2')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">2</button>
-                <button type="button" onclick="appendWelcomePin('3')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">3</button>
-                <button type="button" onclick="appendWelcomePin('4')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">4</button>
-                <button type="button" onclick="appendWelcomePin('5')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">5</button>
-                <button type="button" onclick="appendWelcomePin('6')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">6</button>
-                <button type="button" onclick="appendWelcomePin('7')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">7</button>
-                <button type="button" onclick="appendWelcomePin('8')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">8</button>
-                <button type="button" onclick="appendWelcomePin('9')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">9</button>
-                <button type="button" onclick="clearWelcomePin()" class="py-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-sm transition">Borrar</button>
-                <button type="button" onclick="appendWelcomePin('0')" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-amber-600 text-white font-extrabold text-xl transition">0</button>
-                <button type="button" onclick="submitWelcomePin()" class="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition shadow-lg">Conectar</button>
-            </div>
-
-            <div class="pt-1 space-y-2">
-                <button type="button" id="welcome-reconnect-btn" onclick="reconnectLastRoom()" class="hidden w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition shadow-lg">Reconectar a la última caja (<span id="welcome-reconnect-code" class="font-mono">----</span>)</button>
-                <button type="button" onclick="dismissWelcomeToDesktopPOS()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
-                    Usar caja en este celular
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Modal de Confirmación -->
     <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
@@ -169,17 +126,15 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <h3 class="text-lg font-bold text-white">Dejar venta en espera</h3>
             <p class="text-xs text-slate-400">Guarda estos productos un momento mientras atiendes a otra persona.</p>
-            <form onsubmit="event.preventDefault(); saveCurrentCartToHold();" class="space-y-4">
-                <div>
-                    <label for="hold-ticket-note" class="block text-xs font-semibold text-slate-300 mb-1.5">Nombre del cliente (opcional):</label>
-                    <input type="text" id="hold-ticket-note" placeholder="Ej. Señora María"
-                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeModal('hold-cart-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm">Guardar</button>
-                </div>
-            </form>
+            <div>
+                <label for="hold-ticket-note" class="block text-xs font-semibold text-slate-300 mb-1.5">Nombre del cliente (opcional):</label>
+                <input type="text" id="hold-ticket-note" placeholder="Ej. Señora María"
+                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('hold-cart-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">Cancelar</button>
+                <button type="button" onclick="saveCurrentCartToHold()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm">Guardar</button>
+            </div>
         </div>
     </div>
 
@@ -268,7 +223,7 @@
         </div>
     </div>
 
-    <!-- Modal: Vincular Celular como Pistola (QR directo a GitHub Pages + PIN de 4 números) -->
+    <!-- Modal: Vincular Celular como Pistola (Firebase Realtime) -->
     <div id="remote-link-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
             <div class="flex items-center justify-between pb-2 border-b border-slate-800">
@@ -280,8 +235,8 @@
 
             <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <span id="modal-remote-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="modal-remote-status-text" class="text-xs font-medium text-slate-200">Esperando celular...</span>
+                    <span id="modal-remote-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="modal-remote-status-text" class="text-xs font-medium text-slate-200">Nube Firebase lista</span>
                 </div>
                 <button type="button" onclick="regenerateHostRoom()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
                     Cambiar PIN
@@ -312,110 +267,6 @@
         </div>
     </div>
 
-    <!-- Vista Pantalla Completa: Pistola en Celular -->
-    <div id="mobile-scanner-view" class="fixed inset-0 z-50 bg-slate-950 hidden flex-col overflow-y-auto select-none">
-        <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-            <div>
-                <h2 class="text-sm font-extrabold text-white leading-none">Pistola de Cámara</h2>
-                <div class="flex items-center gap-1.5 mt-1">
-                    <span id="mobile-conn-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                    <span id="mobile-conn-status" class="text-xs text-slate-400">Sin conectar</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleManualRoomCard()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
-                    PIN
-                </button>
-                <button type="button" onclick="exitMobileScannerMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold">
-                    Volver
-                </button>
-            </div>
-        </div>
-
-        <div class="flex-1 max-w-md w-full mx-auto p-3.5 space-y-3 flex flex-col">
-            <div id="mobile-connect-card" class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
-                <label for="mobile-room-input" class="block text-xs font-bold text-amber-300 text-center">
-                    Escribe los 4 números del computador:
-                </label>
-                <form onsubmit="connectMobileToHost(event)" class="flex gap-2">
-                    <input type="tel" inputmode="numeric" id="mobile-room-input" placeholder="0000" maxlength="4" autocomplete="off"
-                        class="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-2xl font-mono font-black text-center tracking-[0.3em] text-amber-400 outline-none">
-                    <button type="submit" id="btn-mobile-connect" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">
-                        Conectar
-                    </button>
-                </form>
-                <div class="grid grid-cols-5 gap-1.5">
-                    <button type="button" onclick="appendMobileGunDigit('1')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">1</button>
-                    <button type="button" onclick="appendMobileGunDigit('2')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">2</button>
-                    <button type="button" onclick="appendMobileGunDigit('3')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">3</button>
-                    <button type="button" onclick="appendMobileGunDigit('4')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">4</button>
-                    <button type="button" onclick="appendMobileGunDigit('5')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">5</button>
-                    <button type="button" onclick="appendMobileGunDigit('6')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">6</button>
-                    <button type="button" onclick="appendMobileGunDigit('7')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">7</button>
-                    <button type="button" onclick="appendMobileGunDigit('8')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">8</button>
-                    <button type="button" onclick="appendMobileGunDigit('9')" class="py-3 rounded-xl bg-slate-800 text-white font-extrabold text-lg">9</button>
-                    <button type="button" onclick="clearMobileGunDigits()" class="py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Borrar</button>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-300">Cantidad por lectura:</span>
-                    <span id="mobile-qty-label" class="text-xs font-bold text-emerald-400">x1</span>
-                </div>
-                <div class="grid grid-cols-5 gap-1.5">
-                    <button type="button" onclick="setMobileGunQty(1)" class="gun-qty-btn py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs" data-qty="1">x1</button>
-                    <button type="button" onclick="setMobileGunQty(6)" class="gun-qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="6">x6</button>
-                    <button type="button" onclick="setMobileGunQty(12)" class="gun-qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="12">x12</button>
-                    <button type="button" onclick="setMobileGunQty(24)" class="gun-qty-btn py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="24">x24</button>
-                    <input type="number" id="mobile-custom-qty" min="0.1" step="0.1" value="1" oninput="setMobileGunQty(Number(this.value) || 1, true)"
-                        class="px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-center text-xs font-bold text-emerald-400 outline-none">
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-                        <button type="button" id="btn-gun-mode-trigger" onclick="setGunScanMode('trigger')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white">Con gatillo</button>
-                        <button type="button" id="btn-gun-mode-continuous" onclick="setGunScanMode('continuous')" class="px-2.5 py-1 rounded-lg text-slate-400">Automático</button>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="btn-mobile-torch" onclick="toggleMobileTorch()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold">
-                            <span id="txt-mobile-torch">Linterna</span>
-                        </button>
-                        <button type="button" onclick="toggleMobileRemoteCamera()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">
-                            <span id="txt-mobile-camera">Abrir cámara</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="remote-mobile-reader-wrapper" class="hidden bg-black rounded-xl overflow-hidden border border-slate-800 relative">
-                    <div id="remote-mobile-reader" class="w-full"></div>
-                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                        <div id="gun-laser-line" class="w-4/5 h-0.5 bg-slate-500/60"></div>
-                        <span id="gun-aim-badge" class="mt-2 px-2.5 py-0.5 rounded-full bg-slate-950/85 text-[11px] font-semibold text-slate-200">
-                            Mantén apretado el botón de abajo
-                        </span>
-                    </div>
-                </div>
-
-                <button type="button" id="btn-gun-trigger"
-                    onmousedown="pressGunTrigger(true)" onmouseup="pressGunTrigger(false)" onmouseleave="pressGunTrigger(false)"
-                    ontouchstart="pressGunTrigger(true, event)" ontouchend="pressGunTrigger(false, event)" ontouchcancel="pressGunTrigger(false, event)"
-                    class="w-full py-5 px-4 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 text-white font-extrabold text-base tracking-wide shadow-xl flex items-center justify-center touch-none">
-                    <span id="txt-gun-trigger">MANTÉN APRETADO PARA ESCANEAR</span>
-                </button>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
-                <span class="text-xs font-bold text-slate-300">Últimos códigos enviados</span>
-                <div id="mobile-sent-log" class="space-y-1.5 text-xs">
-                    <div class="text-slate-500 text-center py-3">Apunta a un código y escanea.</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- ========================================================================= -->
     <!-- BARRA SUPERIOR DESPEJADA Y CLARA                                          -->
     <!-- ========================================================================= -->
@@ -436,7 +287,7 @@
                 <!-- Acciones principales -->
                 <div class="flex items-center gap-2.5">
                     <button type="button" onclick="openRemoteLinkModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs sm:text-sm font-semibold transition">
-                        <span id="header-remote-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+                        <span id="header-remote-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                         <span>Conectar Celular</span>
                         <span id="header-remote-badge" class="text-xs px-2 py-0.5 rounded-md bg-slate-950 text-amber-300 font-mono font-bold">0000</span>
                     </button>
@@ -514,7 +365,7 @@
                                 Escribe nombre o escanea el código de barras:
                             </label>
                             <form onsubmit="handleManualPosSubmit(event)" class="flex gap-2">
-                                <input type="text" id="pos-manual-input" placeholder="Buscar producto o código..." autocomplete="off" oninput="handlePosLiveSearch()"
+                                <input type="text" id="pos-manual-input" placeholder="Buscar producto o código..." autocomplete="off"
                                     class="w-full px-4 py-3 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl text-sm text-white placeholder-slate-500 outline-none transition">
                                 <button type="submit" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
                                     Agregar
@@ -542,7 +393,7 @@
 
                         <!-- Productos frecuentes -->
                         <div class="pt-4 border-t border-slate-800/80">
-                            <span id="pos-quick-label" class="block text-xs font-medium text-slate-400 mb-2">Productos frecuentes:</span>
+                            <span class="block text-xs font-medium text-slate-400 mb-2">Productos frecuentes:</span>
                             <div id="pos-quick-products" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
                         </div>
                     </div>
@@ -793,7 +644,7 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" id="btn-toggle-burst-camera" onclick="toggleScanner('burst')" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
+                            <button type="button" onclick="toggleScanner('burst')" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
                                 <span id="txt-toggle-burst-camera">Usar Cámara</span>
                             </button>
                             <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
@@ -998,6 +849,20 @@
     <!-- LÓGICA DE APLICACIÓN                                                      -->
     <!-- ========================================================================= -->
     <script>
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyDndA6if-atswepI5tu3fgWBFNUhBxASwQ",
+            authDomain: "caja-pos10.firebaseapp.com",
+            databaseURL: "https://caja-pos10-default-rtdb.firebaseio.com",
+            projectId: "caja-pos10",
+            storageBucket: "caja-pos10.firebasestorage.app",
+            messagingSenderId: "236274868186",
+            appId: "1:236274868186:web:2e3245fec2554424a8aae3",
+            measurementId: "G-N90GR5KDY1"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
         window._memStore = window._memStore || {};
         let isLocalStorageAvailable = false;
 
@@ -1036,8 +901,7 @@
             INITIALIZED: 'cajapos_initialized_v3',
             AUTOBACKUP: 'cajapos_autobackup_v4',
             AUTOBACKUP_DAY: 'cajapos_autobackup_day_v4',
-            HOST_ROOM: 'cajapos_host_room_v4',
-            MOBILE_LAST_ROOM: 'cajapos_mobile_last_room_v4'
+            HOST_ROOM: 'cajapos_host_room_v4'
         };
 
         const DEMO_PRODUCTS = [
@@ -1051,20 +915,8 @@
         ];
 
         const PAY_METHODS = { cash: 'Efectivo', debit: 'Débito', credit: 'Crédito', transfer: 'Transferencia' };
-        const MODAL_IDS = ['confirm-modal', 'weigh-modal', 'hold-cart-modal', 'kardex-modal', 'excel-preview-modal', 'remote-link-modal', 'mobile-welcome-modal'];
-
-        // URL directa de la pistola en tu GitHub Pages
+        const MODAL_IDS = ['confirm-modal', 'weigh-modal', 'hold-cart-modal', 'kardex-modal', 'excel-preview-modal', 'remote-link-modal'];
         const PUBLIC_GUN_URL = 'https://revuelvocl-collab.github.io/cajapos/pistola.html';
-
-        const PEER_CONFIG = {
-            debug: 0,
-            config: {
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' }
-                ]
-            }
-        };
 
         let products = [];
         let sales = [];
@@ -1083,39 +935,10 @@
         let lastScanTime = 0;
         let lastScannedCode = '';
 
-        let hostPeer = null;
-        let hostConnection = null;
-        let hostMqtt = null;
-        let hostMqttConnected = false;
-        let hostRemoteViaMqtt = false;
-        let hostRoomCode = 'CAJA-0000';
-        let hostRetryCount = 0;
-        const processedRemoteMsgIds = new Set();
-
-        const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-        let mobileHelloTimer = null;
-
-        let mobilePeer = null;
-        let mobileConnection = null;
-        let mobileMqtt = null;
-        let mobileMqttReady = false;
-        let mobilePeerTimeout = null;
-        let mobileScannerInstance = null;
-        let mobileTorchOn = false;
-        let mobileSentLog = [];
-        let mobileGunQty = 1;
-        let gunScanMode = 'trigger';
-        let isGunTriggerPressed = false;
-        let screenWakeLock = null;
-        let welcomePinBuffer = '';
-        let mobileTargetDigits = '';
-        let mobileWantsConnection = false;
-        let mobileRetryTimer = null;
-        let mobileRetryCount = 0;
-        let mobileHeartbeat = null;
-        let mobileLastPong = 0;
-        let mobileLastCode = '';
-        let mobileLastCodeTime = 0;
+        // Firebase sala activa
+        let hostPin = '0000';
+        let hostRoomRef = null;
+        let hostReadingsRef = null;
 
         function $(id) { return document.getElementById(id); }
 
@@ -1325,7 +1148,7 @@
         }
 
         function buildBackupObject() {
-            return { app: 'CajaPOS', version: 4, exportedAt: new Date().toISOString(), products, sales, kardexLogs, heldCarts };
+            return { app: 'CajaPOS', version: 5, exportedAt: new Date().toISOString(), products, sales, kardexLogs, heldCarts };
         }
 
         function maybeAutoBackup() {
@@ -1411,18 +1234,17 @@
                 refreshAllUI();
                 setupKeyboardShortcuts();
                 setPayMethod('cash');
-                setTimeout(() => { try { initRemoteSystemOnLoad(); } catch (e) {} }, 150);
+                initFirebaseHostRoom(false);
             } catch (err) {
                 console.error(err);
             }
         });
 
         window.addEventListener('beforeunload', () => {
-            try { saveDataToStorage(); } catch (e) {}
-            try { if (hostPeer) hostPeer.destroy(); } catch (e) {}
-            try { if (hostMqtt) hostMqtt.end(true); } catch (e) {}
-            try { if (mobilePeer) mobilePeer.destroy(); } catch (e) {}
-            try { if (mobileMqtt) mobileMqtt.end(true); } catch (e) {}
+            try {
+                saveDataToStorage();
+                if (hostRoomRef) hostRoomRef.child('activa').set(false);
+            } catch (e) {}
         });
 
         function refreshAllUI() {
@@ -1435,7 +1257,7 @@
             renderBackupInfo();
         }
 
-        // Navegación y atajos silenciosos
+        // Navegación
         const TAB_ACTIVE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-emerald-600 text-white shadow-lg shadow-emerald-950/50';
         const TAB_IDLE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60';
 
@@ -1480,8 +1302,6 @@
                 }
                 const posVisible = !$('view-pos').classList.contains('hidden');
                 if (!posVisible || isAnyModalOpen()) return;
-                const mobileOpen = !$('mobile-scanner-view').classList.contains('hidden');
-                if (mobileOpen) return;
 
                 if (e.key === 'F2') {
                     e.preventDefault();
@@ -1611,18 +1431,6 @@
         }
 
         // Caja
-        function handlePosLiveSearch() {
-            const input = $('pos-manual-input');
-            if (!input) return;
-            const q = input.value.trim();
-            if (!q) { renderQuickProducts(); return; }
-            if (/^\d{8,14}$/.test(q)) return; // Código de barras largo esperando Enter
-            const lower = q.toLowerCase();
-            const matches = products.filter(p => p.name.toLowerCase().includes(lower) || p.barcode.toLowerCase().includes(lower));
-            if (matches.length > 0) showSearchResults(matches, q, true);
-            else renderQuickProducts();
-        }
-
         function handleManualPosSubmit(event) {
             event.preventDefault();
             const input = $('pos-manual-input');
@@ -1630,7 +1438,6 @@
             if (!query) return;
             processPosBarcodeOrSearch(query);
             input.value = '';
-            renderQuickProducts();
             input.focus();
         }
 
@@ -1659,25 +1466,12 @@
                 const scaleProd = findProductByPlu(scaleData.plu);
                 if (scaleProd) {
                     if (scaleData.weightKg !== null) {
-                        return addItemToCartDirect(scaleProd, scaleData.weightKg, Math.round(scaleData.weightKg * scaleProd.price));
+                        addItemToCartDirect(scaleProd, scaleData.weightKg, Math.round(scaleData.weightKg * scaleProd.price));
                     } else {
                         const kg = scaleProd.price > 0 ? round3(scaleData.embeddedPrice / scaleProd.price) : 1;
-                        return addItemToCartDirect(scaleProd, kg, scaleData.embeddedPrice);
+                        addItemToCartDirect(scaleProd, kg, scaleData.embeddedPrice);
                     }
-                } else {
-                    playBeep('error');
-                    showConfirmModal('PLU de balanza no registrado',
-                        `Etiqueta de balanza detectada (PLU ${scaleData.plu}), pero no existe un producto con ese código. ¿Quieres crearlo ahora?`,
-                        async () => {
-                            await switchTab('inventory');
-                            await switchInventorySubMode('standard');
-                            resetProductForm();
-                            $('prod-barcode').value = scaleData.plu;
-                            $('prod-unit-type').value = 'weight';
-                            updateUnitTypeLabels();
-                            $('prod-name').focus();
-                        });
-                    return false;
+                    return true;
                 }
             }
 
@@ -1688,7 +1482,7 @@
                 if (matches.length === 1) {
                     product = matches[0];
                 } else if (matches.length > 1) {
-                    showSearchResults(matches, cleanQuery, false);
+                    showSearchResults(matches, cleanQuery);
                     return true;
                 }
             }
@@ -1712,23 +1506,16 @@
             return true;
         }
 
-        function showSearchResults(list, query, keepInput) {
+        function showSearchResults(list, query) {
             const container = $('pos-quick-products');
-            const label = $('pos-quick-label');
             if (!container) return;
-            if (label) label.innerHTML = `Coincidencias para "${escapeHTML(query)}" <button type="button" onclick="$('pos-manual-input').value=''; renderQuickProducts();" class="ml-2 text-slate-400 underline">Ver frecuentes</button>`;
-            container.innerHTML = list.slice(0, 20).map(p => `
-                <button type="button" onclick="selectSearchResult(${jsArg(p.barcode)}, ${!!keepInput})"
+            container.innerHTML = `<div class="w-full text-xs text-amber-400 mb-1">Coincidencias para "${escapeHTML(query)}" <button type="button" onclick="renderQuickProducts()" class="ml-2 text-slate-400 underline">Ver frecuentes</button></div>` +
+                list.slice(0, 20).map(p => `
+                <button type="button" onclick="processPosBarcodeOrSearch(${jsArg(p.barcode)}); renderQuickProducts();"
                     class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-xs text-amber-100 transition flex items-center gap-1.5">
                     <span class="truncate max-w-[140px]">${escapeHTML(p.name)}</span>
                     <span class="text-emerald-400 font-bold">${formatCLP(p.price)}</span>
                 </button>`).join('');
-        }
-
-        function selectSearchResult(barcode, clearInput) {
-            processPosBarcodeOrSearch(barcode);
-            if (clearInput && $('pos-manual-input')) $('pos-manual-input').value = '';
-            renderQuickProducts();
         }
 
         function qtyInCart(barcode) {
@@ -1840,7 +1627,6 @@
             cart = [];
             $('pos-discount-input').value = 0;
             $('pos-payment-input').value = '';
-            saveDataToStorage();
             closeModal('hold-cart-modal');
             renderCart();
             renderHeldTickets();
@@ -1855,7 +1641,6 @@
                 const ticket = heldCarts.splice(idx, 1)[0];
                 cart = ticket.items;
                 $('pos-discount-input').value = ticket.discount || 0;
-                saveDataToStorage();
                 renderCart();
                 renderHeldTickets();
                 showToast(`Retomada venta de "${ticket.note}"`, 'success');
@@ -1980,11 +1765,7 @@
                             </div>
                         </div>
                         ${item.unitType === 'weight' ? `
-                            <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
-                                <button type="button" onclick="updateCartQty(${idx}, -0.1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-xs" title="-100g">-</button>
-                                <span class="px-2 text-xs font-bold text-amber-300">${formatQty(item.qty, 'weight')}</span>
-                                <button type="button" onclick="updateCartQty(${idx}, 0.1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-xs" title="+100g">+</button>
-                            </div>
+                            <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300">${formatQty(item.qty, 'weight')}</div>
                         ` : `
                             <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
                                 <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold">-</button>
@@ -2109,8 +1890,6 @@
 
         function renderQuickProducts() {
             const container = $('pos-quick-products');
-            const label = $('pos-quick-label');
-            if (label) label.textContent = 'Productos frecuentes:';
             if (!container) return;
             if (products.length === 0) {
                 container.innerHTML = '<span class="text-xs text-slate-500">Sin productos aún.</span>';
@@ -2164,7 +1943,6 @@
         function updateUnitTypeLabels() {
             const w = $('prod-unit-type').value === 'weight';
             $('lbl-prod-price').textContent = w ? 'Precio por Kilo ($) *' : 'Precio Venta ($) *';
-            $('lbl-prod-cost').textContent = w ? 'Costo por Kilo ($)' : 'Costo compra ($)';
             $('lbl-prod-stock').textContent = w ? 'Kilos en stock *' : 'Cantidad en stock *';
         }
 
@@ -2207,8 +1985,6 @@
                     const diff = round3(stock - prev.stock);
                     if (barcode !== originalBarcode) {
                         kardexLogs.forEach(k => { if (k.barcode === originalBarcode) k.barcode = barcode; });
-                        cart.forEach(c => { if (c.barcode === originalBarcode) c.barcode = barcode; });
-                        heldCarts.forEach(h => h.items.forEach(c => { if (c.barcode === originalBarcode) c.barcode = barcode; }));
                     }
                     products[idx] = { ...prev, barcode, name, unitType, category, price, cost, stock, minStock };
                     if (diff !== 0) recordKardexMovement(barcode, name, 'Ajuste manual', diff, stock);
@@ -2601,13 +2377,7 @@
             if (typeof v === 'number') return v;
             const s = String(v === undefined || v === null ? '' : v).trim().replace(/\$/g, '').replace(/\s/g, '');
             if (!s) return NaN;
-            let norm = s;
-            if (s.includes(',')) {
-                norm = s.replace(/\./g, '').replace(',', '.');
-            } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
-                // Formato miles chileno sin coma (ej. 1.890 o 12.500)
-                norm = s.replace(/\./g, '');
-            }
+            const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
             return Number(norm);
         }
 
@@ -2691,9 +2461,8 @@
             const rows = pendingExcelPreviewRows;
             const nNew = rows.filter(r => !r.current).length;
             const sel = rows.filter(r => r.selected).length;
-            const skippedMsg = rows.skipped > 0 ? ` · <span class="text-amber-400">${rows.skipped} omitidas</span>` : '';
             $('excel-preview-summary').innerHTML =
-                `${rows.length} productos · <span class="text-emerald-400">${nNew} nuevos</span> · ${rows.length - nNew} existentes${skippedMsg} · <strong>${sel} seleccionados</strong>` +
+                `${rows.length} productos · <span class="text-emerald-400">${nNew} nuevos</span> · ${rows.length - nNew} existentes · <strong>${sel} seleccionados</strong>` +
                 ` <button type="button" onclick="setAllExcelRows(true)" class="ml-2 underline text-sky-400">Marcar todos</button>` +
                 ` <button type="button" onclick="setAllExcelRows(false)" class="ml-1 underline text-slate-400">Desmarcar</button>`;
         }
@@ -2761,792 +2530,141 @@
             showToast(`${applied} productos actualizados desde Excel.`, 'success');
         }
 
-        // Vinculación con Pistola en Celular
-        function extractPistolaParamFromUrlString(urlStr) {
-            if (!urlStr) return null;
-            const m = String(urlStr).match(/[?&#](?:pistola|remote)=([A-Za-z0-9-]+)/i);
-            return m && m[1] ? m[1] : null;
+        // =========================================================================
+        // ENLACE CON PISTOLA VÍA FIREBASE REALTIME DATABASE
+        // =========================================================================
+        function generateFourDigitPin() {
+            return String(Math.floor(1000 + Math.random() * 9000));
         }
 
-        function detectRemotePistolaCode() {
-            const candidates = [window.location.search, window.location.hash, window.location.href];
-            try { candidates.push(document.referrer); } catch (e) {}
-            for (const c of candidates) {
-                const v = extractPistolaParamFromUrlString(c);
-                if (v) return v;
+        function initFirebaseHostRoom(forceNew) {
+            if (hostReadingsRef) hostReadingsRef.off();
+            if (hostRoomRef) {
+                hostRoomRef.child('celularConectado').off();
+                if (forceNew) hostRoomRef.remove();
             }
-            return null;
-        }
 
-        function isMobileOrTouchDevice() {
-            const narrow = window.innerWidth < 768;
-            const touch = navigator.maxTouchPoints && navigator.maxTouchPoints > 0;
-            const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
-            return mobileUA || (touch && narrow);
-        }
-
-        function initRemoteSystemOnLoad() {
-            const code = detectRemotePistolaCode();
-            if (code) {
-                enterMobileScannerMode(code, true);
-            } else if (isMobileOrTouchDevice()) {
-                welcomePinBuffer = '';
-                updateWelcomePinUI();
-                const last = safeStorageGet(STORAGE_KEYS.MOBILE_LAST_ROOM);
-                const btn = $('welcome-reconnect-btn');
-                if (btn) {
-                    if (last && /^\d{4}$/.test(last)) {
-                        btn.classList.remove('hidden');
-                        $('welcome-reconnect-code').textContent = last;
-                    } else btn.classList.add('hidden');
-                }
-                openModal('mobile-welcome-modal');
-            } else {
-                initHostPeerRoom(false);
-            }
-        }
-
-        function generateShortRoomCode() {
-            return `CAJA-${Math.floor(1000 + Math.random() * 9000)}`;
-        }
-
-        function sanitizePeerId(roomCode) {
-            return 'cajapos-pro-' + roomCode.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        }
-
-        function updateHostConnectionUI(state, labelText) {
-            const headerDot = $('header-remote-dot');
-            const headerBadge = $('header-remote-badge');
-            const modalDot = $('modal-remote-dot');
-            const modalText = $('modal-remote-status-text');
-            const digits = hostRoomCode.replace(/^CAJA-/i, '');
-            if (!headerDot || !headerBadge) return;
-            if (state === 'connected') {
-                headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-                headerBadge.textContent = 'Conectado';
-                headerBadge.className = 'text-xs px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold';
-                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-                if (modalText) modalText.textContent = labelText || 'Celular conectado y listo';
-            } else if (state === 'waiting') {
-                headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                headerBadge.textContent = digits;
-                headerBadge.className = 'text-xs px-2 py-0.5 rounded-md bg-slate-950 text-amber-300 font-mono font-bold';
-                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                if (modalText) modalText.textContent = labelText || `Esperando celular (PIN ${digits})...`;
-            } else {
-                headerDot.className = 'w-2 h-2 rounded-full bg-rose-500';
-                headerBadge.textContent = digits;
-                headerBadge.className = 'text-xs px-2 py-0.5 rounded-md bg-slate-950 text-slate-400 font-mono';
-                if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-                if (modalText) modalText.textContent = labelText || 'Sin conexión';
-            }
-        }
-
-        function setHostRoom(code) {
-            hostRoomCode = code;
-            const digits = code.replace(/^CAJA-/i, '');
-            $('host-four-digit-display').textContent = digits;
-            safeStorageSet(STORAGE_KEYS.HOST_ROOM, code);
-            updateHostQRCode();
-        }
-
-        function initHostMqttRoom(digits, brokerIdx) {
-            if (typeof mqtt === 'undefined') {
-                setTimeout(() => {
-                    if (hostRoomCode.replace(/^CAJA-/i, '') === digits && !hostMqtt) initHostMqttRoom(digits, 0);
-                }, 1200);
-                return;
-            }
-            const idx = brokerIdx || 0;
-            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
-            try {
-                if (hostMqtt) { try { hostMqtt.end(true); } catch (e) {} hostMqtt = null; }
-                hostMqttConnected = false;
-                const toHost = `cajapos/v2/${digits}/to-host`;
-                const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(brokerUrl, {
-                    clientId: 'cajapos-pc-' + digits + '-' + Math.random().toString(36).slice(2, 7),
-                    clean: true,
-                    reconnectPeriod: 3000,
-                    connectTimeout: 6000
-                });
-                hostMqtt = client;
-                const fallbackTimer = setTimeout(() => {
-                    if (!hostMqttConnected && hostMqtt === client && idx + 1 < MQTT_BROKERS.length) {
-                        initHostMqttRoom(digits, idx + 1);
-                    }
-                }, 4500);
-                client.on('connect', () => {
-                    clearTimeout(fallbackTimer);
-                    hostMqttConnected = true;
-                    client.subscribe(toHost, { qos: 1 });
-                    if (!(hostConnection && hostConnection.open) && !hostRemoteViaMqtt) {
-                        updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
-                    }
-                });
-                client.on('message', (topic, message) => {
-                    if (topic !== toHost) return;
-                    let payload = null;
-                    try { payload = JSON.parse(message.toString()); } catch (e) { return; }
-                    if (!payload) return;
-                    if (payload.type === 'HELLO' || payload.type === 'PING') {
-                        if (!hostRemoteViaMqtt && !(hostConnection && hostConnection.open)) {
-                            hostRemoteViaMqtt = true;
-                            updateHostConnectionUI('connected', 'Celular conectado y listo');
-                            playBeep('cash');
-                            showToast('Celular vinculado como pistola', 'success');
-                        }
-                        try {
-                            client.publish(toMobile, JSON.stringify({ type: payload.type === 'HELLO' ? 'WELCOME' : 'PONG' }));
-                        } catch (e) {}
-                        return;
-                    }
-                    if (payload.type === 'SCAN' && payload.barcode) {
-                        handleIncomingRemoteBarcode(payload.barcode, Number(payload.qty) || 1, payload.msgId, null, (ack) => {
-                            try { client.publish(toMobile, JSON.stringify(ack)); } catch (e) {}
-                        });
-                    }
-                });
-                client.on('offline', () => { hostMqttConnected = false; });
-                client.on('error', () => { hostMqttConnected = false; });
-            } catch (e) {}
-        }
-
-        function initHostPeerRoom(forceNew) {
             const saved = safeStorageGet(STORAGE_KEYS.HOST_ROOM);
-            const code = (!forceNew && saved && /^CAJA-\d{4}$/.test(saved)) ? saved : generateShortRoomCode();
-            setHostRoom(code);
-            const digits = code.replace(/^CAJA-/i, '');
-            hostRemoteViaMqtt = false;
-            initHostMqttRoom(digits);
+            hostPin = (!forceNew && saved && /^\d{4}$/.test(saved)) ? saved : generateFourDigitPin();
+            safeStorageSet(STORAGE_KEYS.HOST_ROOM, hostPin);
 
-            if (typeof Peer === 'undefined') {
-                if (!hostMqttConnected) updateHostConnectionUI('error', 'Preparando conexión...');
-                setTimeout(() => { if (!hostPeer) initHostPeerRoom(false); }, 1500);
-                return;
-            }
-            try {
-                if (hostPeer) { try { hostPeer.destroy(); } catch (e) {} hostPeer = null; }
-                hostConnection = null;
-                updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
-                const peer = new Peer(sanitizePeerId(hostRoomCode), PEER_CONFIG);
-                hostPeer = peer;
+            $('host-four-digit-display').textContent = hostPin;
+            $('header-remote-badge').textContent = hostPin;
+            updateHostQRCode();
 
-                peer.on('open', () => {
-                    hostRetryCount = 0;
-                    if (!(hostConnection && hostConnection.open) && !hostRemoteViaMqtt) {
-                        updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
-                    }
-                });
+            hostRoomRef = db.ref(`salas/${hostPin}`);
+            hostRoomRef.update({
+                activa: true,
+                creadaEn: firebase.database.ServerValue.TIMESTAMP
+            });
 
-                peer.on('connection', (conn) => {
-                    if (hostConnection && hostConnection !== conn) { try { hostConnection.close(); } catch (e) {} }
-                    hostConnection = conn;
-                    conn.on('open', () => {
-                        updateHostConnectionUI('connected', 'Celular conectado y listo');
-                        playBeep('cash');
-                        showToast('Celular vinculado como pistola', 'success');
-                    });
-                    conn.on('data', (payload) => {
-                        if (!payload) return;
-                        if (payload.type === 'PING') { try { conn.send({ type: 'PONG' }); } catch (e) {} return; }
-                        if (payload.type === 'SCAN' && payload.barcode) {
-                            handleIncomingRemoteBarcode(payload.barcode, Number(payload.qty) || 1, payload.msgId, conn);
-                        }
-                    });
-                    const onGone = () => {
-                        if (hostConnection === conn) {
-                            hostConnection = null;
-                            if (!hostRemoteViaMqtt) {
-                                updateHostConnectionUI('waiting', `Celular desconectado (PIN ${digits})...`);
-                            }
-                        }
-                    };
-                    conn.on('close', onGone);
-                    conn.on('error', onGone);
-                });
+            // Marcar sala como inactiva automáticamente si se cierra el navegador
+            hostRoomRef.child('activa').onDisconnect().set(false);
 
-                peer.on('disconnected', () => {
-                    if (!hostMqttConnected && !hostRemoteViaMqtt) updateHostConnectionUI('waiting', 'Reconectando...');
-                    setTimeout(() => { try { if (peer === hostPeer && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500);
-                });
+            // Notificar cuando el celular se vincula
+            hostRoomRef.child('celularConectado').on('value', (snap) => {
+                if (snap.val()) {
+                    $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    $('header-remote-badge').textContent = 'Conectado';
+                    $('modal-remote-status-text').textContent = 'Celular vinculado y listo';
+                    playBeep('cash');
+                    showToast('Celular conectado como pistola', 'success');
+                }
+            });
 
-                peer.on('error', (err) => {
-                    const type = err && err.type;
-                    if (type === 'unavailable-id') {
-                        hostRetryCount++;
-                        if (hostRetryCount <= 1) setTimeout(() => initHostPeerRoom(false), 1200);
-                        else { hostRetryCount = 0; initHostPeerRoom(true); }
-                    } else if (!hostMqttConnected) {
-                        if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
-                            updateHostConnectionUI('error', 'Sin conexión. Reintentando...');
-                            setTimeout(() => { if (peer === hostPeer) initHostPeerRoom(false); }, 5000);
-                        }
-                    }
-                });
-            } catch (e) {
-                if (!hostMqttConnected) updateHostConnectionUI('error', 'Conexión no disponible');
-            }
+            // Escuchar lecturas nuevas del celular
+            hostReadingsRef = hostRoomRef.child('lecturas');
+            hostReadingsRef.on('child_added', (snap) => {
+                const data = snap.val();
+                const msgId = snap.key;
+                if (!data || !data.barcode) return;
+
+                // Procesar en caja o inventario
+                const ok = handleIncomingRemoteBarcode(data.barcode, Number(data.qty) || 1);
+
+                // Enviar confirmación al celular y borrar lectura procesada
+                hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!ok });
+                snap.ref.remove();
+            });
         }
 
         function regenerateHostRoom() {
-            hostRetryCount = 0;
-            initHostPeerRoom(true);
+            initFirebaseHostRoom(true);
+            $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            $('modal-remote-status-text').textContent = 'Esperando celular...';
             showToast('Nuevo PIN y QR listos', 'info');
         }
 
         function openRemoteLinkModal() {
-            if (!hostPeer || hostPeer.destroyed || hostPeer.disconnected) initHostPeerRoom(false);
-            else updateHostQRCode();
+            updateHostQRCode();
             openModal('remote-link-modal');
         }
 
         function updateHostQRCode() {
             const container = $('qr-code-container');
             if (!container) return;
-            const digits = hostRoomCode.replace(/^CAJA-/i, '');
-            const target = `${PUBLIC_GUN_URL}?pistola=${encodeURIComponent(digits)}`;
+            const target = `${PUBLIC_GUN_URL}?pistola=${encodeURIComponent(hostPin)}`;
             if (typeof QRCode === 'undefined') {
                 container.innerHTML = `<div class="p-3 text-slate-800 text-xs font-mono break-all">${escapeHTML(target)}</div>`;
-                setTimeout(() => { if (typeof QRCode !== 'undefined') updateHostQRCode(); }, 1500);
+                setTimeout(() => { if (typeof QRCode !== 'undefined') updateHostQRCode(); }, 1000);
                 return;
             }
             try {
                 container.innerHTML = '';
                 new QRCode(container, { text: target, width: 192, height: 192, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
             } catch (e) {
-                container.innerHTML = `<div class="p-3 text-slate-800 text-xs font-mono">${escapeHTML(digits)}</div>`;
+                container.innerHTML = `<div class="p-3 text-slate-800 text-xs font-mono">${escapeHTML(hostPin)}</div>`;
             }
         }
 
         function copyRoomCode() {
-            const code = hostRoomCode.replace(/^CAJA-/i, '');
-            const done = () => showToast(`PIN ${code} copiado`, 'success');
+            const done = () => showToast(`PIN ${hostPin} copiado`, 'success');
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(code).then(done).catch(legacy);
+                    navigator.clipboard.writeText(hostPin).then(done).catch(legacy);
                 } else legacy();
             } catch (e) { legacy(); }
             function legacy() {
                 try {
                     const t = document.createElement('input');
-                    t.value = code; document.body.appendChild(t); t.select();
+                    t.value = hostPin; document.body.appendChild(t); t.select();
                     document.execCommand('copy'); document.body.removeChild(t); done();
                 } catch (e) {}
             }
         }
 
-        function handleIncomingRemoteBarcode(rawBarcode, qty, msgId, conn, mqttReplyFn) {
+        function handleIncomingRemoteBarcode(rawBarcode, qty) {
             const barcode = String(rawBarcode).trim();
             const safeQty = Math.max(0.001, Number(qty) || 1);
-            if (!barcode) return;
-
-            if (msgId) {
-                if (processedRemoteMsgIds.has(msgId)) return;
-                processedRemoteMsgIds.add(msgId);
-                if (processedRemoteMsgIds.size > 200) {
-                    const first = processedRemoteMsgIds.values().next().value;
-                    processedRemoteMsgIds.delete(first);
-                }
-            }
+            if (!barcode) return false;
 
             const invVisible = !$('view-inventory').classList.contains('hidden');
             const burstVisible = !$('inv-panel-burst').classList.contains('hidden');
-            let ok = true;
 
             if (invVisible && burstVisible) {
-                ok = processBurstScan(barcode, safeQty);
+                return processBurstScan(barcode, safeQty);
             } else if (invVisible) {
                 playBeep('success');
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
                     editProduct(barcode);
                     showToast(`Producto cargado: ${existing.name}`, 'info');
+                    return true;
                 } else {
                     $('prod-barcode').value = barcode;
                     if (safeQty > 1) $('prod-stock').value = safeQty;
                     showToast(`Código leído: ${barcode}`, 'success');
                     $('prod-name').focus();
-                    ok = false;
+                    return false;
                 }
             } else {
                 if ($('view-pos').classList.contains('hidden')) switchTab('pos');
                 const prod = products.find(p => p.barcode === barcode);
                 if (prod && prod.unitType !== 'weight' && safeQty !== 1) {
-                    ok = addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty));
-                } else {
-                    ok = processPosBarcodeOrSearch(barcode);
+                    return addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty));
                 }
+                return processPosBarcodeOrSearch(barcode);
             }
-
-            const ackPayload = { type: 'ACK', msgId, barcode, qty: safeQty, ok: !!ok };
-            try { if (conn && conn.open) conn.send(ackPayload); } catch (e) {}
-            try { if (typeof mqttReplyFn === 'function') mqttReplyFn(ackPayload); } catch (e) {}
-        }
-
-        // Lado celular integrado
-        function appendWelcomePin(digit) {
-            if (welcomePinBuffer.length >= 4) return;
-            welcomePinBuffer += digit;
-            updateWelcomePinUI();
-            if (welcomePinBuffer.length === 4) setTimeout(submitWelcomePin, 180);
-        }
-        function clearWelcomePin() { welcomePinBuffer = ''; updateWelcomePinUI(); }
-        function updateWelcomePinUI() {
-            const d = $('welcome-pin-display');
-            if (d) d.textContent = welcomePinBuffer.padEnd(4, '-');
-        }
-        function submitWelcomePin() {
-            if (welcomePinBuffer.length < 4) { showToast('Escribe los 4 números del computador.', 'warning'); return; }
-            const code = welcomePinBuffer;
-            welcomePinBuffer = '';
-            updateWelcomePinUI();
-            closeModal('mobile-welcome-modal');
-            enterMobileScannerMode(code, true);
-        }
-        function reconnectLastRoom() {
-            const last = safeStorageGet(STORAGE_KEYS.MOBILE_LAST_ROOM);
-            closeModal('mobile-welcome-modal');
-            enterMobileScannerMode(last || '', true);
-        }
-        function dismissWelcomeToDesktopPOS() { closeModal('mobile-welcome-modal'); initHostPeerRoom(false); }
-
-        async function requestScreenWakeLock() {
-            try {
-                if ('wakeLock' in navigator) {
-                    screenWakeLock = await navigator.wakeLock.request('screen');
-                }
-            } catch (e) {}
-        }
-
-        function releaseScreenWakeLock() {
-            try { if (screenWakeLock) screenWakeLock.release(); } catch (e) {}
-            screenWakeLock = null;
-        }
-
-        document.addEventListener('visibilitychange', () => {
-            const mobileOpen = !$('mobile-scanner-view').classList.contains('hidden');
-            if (document.visibilityState === 'visible' && mobileOpen) {
-                requestScreenWakeLock();
-                if (mobileWantsConnection && (!mobileConnection || !mobileConnection.open)) scheduleMobileReconnect(300);
-            }
-        });
-
-        function toggleManualRoomCard() { const c = $('mobile-connect-card'); if (c) c.classList.toggle('hidden'); }
-
-        function appendMobileGunDigit(digit) {
-            const inp = $('mobile-room-input');
-            if (!inp) return;
-            const cur = inp.value.replace(/\D/g, '');
-            if (cur.length >= 4) return;
-            inp.value = cur + digit;
-            if (inp.value.length === 4) setTimeout(() => connectMobileToHost(null), 150);
-        }
-        function clearMobileGunDigits() { const i = $('mobile-room-input'); if (i) i.value = ''; }
-
-        function setMobileGunQty(qty, fromCustom) {
-            const q = Math.max(0.1, Number(qty) || 1);
-            mobileGunQty = q;
-            if (!fromCustom) $('mobile-custom-qty').value = q;
-            $('mobile-qty-label').textContent = `x${q}`;
-            document.querySelectorAll('.gun-qty-btn').forEach(btn => {
-                const on = !fromCustom && Number(btn.dataset.qty) === q;
-                btn.className = 'gun-qty-btn py-2 rounded-xl font-bold text-xs ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300');
-            });
-        }
-
-        function setGunScanMode(mode) {
-            gunScanMode = mode;
-            const bt = $('btn-gun-mode-trigger'), bc = $('btn-gun-mode-continuous');
-            const big = $('btn-gun-trigger'), aim = $('gun-aim-badge'), laser = $('gun-laser-line');
-            if (mode === 'trigger') {
-                bt.className = 'px-2.5 py-1 rounded-lg bg-sky-600 text-white';
-                bc.className = 'px-2.5 py-1 rounded-lg text-slate-400';
-                big.classList.remove('hidden'); big.classList.add('flex');
-                isGunTriggerPressed = false;
-                if (aim) aim.textContent = 'Mantén apretado el botón de abajo';
-                if (laser) laser.className = 'w-4/5 h-0.5 bg-slate-500/60';
-            } else {
-                bc.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white';
-                bt.className = 'px-2.5 py-1 rounded-lg text-slate-400';
-                big.classList.add('hidden'); big.classList.remove('flex');
-                isGunTriggerPressed = true;
-                if (aim) aim.textContent = 'ESCANEO AUTOMÁTICO ACTIVO';
-                if (laser) laser.className = 'w-4/5 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399]';
-            }
-        }
-
-        function pressGunTrigger(pressed, event) {
-            if (event && event.cancelable) event.preventDefault();
-            if (gunScanMode !== 'trigger') return;
-            isGunTriggerPressed = pressed;
-            const laser = $('gun-laser-line'), aim = $('gun-aim-badge'), txt = $('txt-gun-trigger');
-            if (pressed) {
-                try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
-                if (laser) laser.className = 'w-4/5 h-1 bg-rose-500 shadow-[0_0_14px_#f43f5e]';
-                if (aim) aim.textContent = 'LEYENDO... SUELTA AL CAPTAR';
-                if (txt) txt.textContent = 'LEYENDO CÓDIGO...';
-            } else {
-                if (laser) laser.className = 'w-4/5 h-0.5 bg-slate-500/60';
-                if (aim) aim.textContent = 'Mantén apretado el botón de abajo';
-                if (txt) txt.textContent = 'MANTÉN APRETADO PARA ESCANEAR';
-            }
-        }
-
-        async function enterMobileScannerMode(prefillCode, autoStartCamera) {
-            if (activeScanner.instance) await stopActiveScanner();
-            closeModal('mobile-welcome-modal');
-            const view = $('mobile-scanner-view');
-            view.classList.remove('hidden'); view.classList.add('flex');
-            requestScreenWakeLock();
-            setGunScanMode('trigger');
-            setMobileGunQty(mobileGunQty, false);
-
-            const raw = prefillCode ? String(prefillCode).toUpperCase().trim().replace(/^CAJA-/i, '') : '';
-            if (raw) {
-                $('mobile-room-input').value = raw;
-                $('mobile-connect-card').classList.add('hidden');
-                connectMobileToHost(null, raw);
-                if (autoStartCamera) startMobileCamera();
-            } else {
-                $('mobile-connect-card').classList.remove('hidden');
-            }
-        }
-
-        async function exitMobileScannerMode() {
-            mobileWantsConnection = false;
-            clearTimeout(mobileRetryTimer);
-            clearTimeout(mobilePeerTimeout);
-            clearInterval(mobileHeartbeat);
-            await stopMobileCamera();
-            isGunTriggerPressed = false;
-            releaseScreenWakeLock();
-            if (mobilePeer) { try { mobilePeer.destroy(); } catch (e) {} mobilePeer = null; mobileConnection = null; }
-            if (mobileMqtt) { try { mobileMqtt.end(true); } catch (e) {} mobileMqtt = null; mobileMqttReady = false; }
-            const view = $('mobile-scanner-view');
-            view.classList.add('hidden'); view.classList.remove('flex');
-            if (!isMobileOrTouchDevice() && (!hostPeer || hostPeer.destroyed)) initHostPeerRoom(false);
-        }
-
-        function updateMobileConnUI(state, text) {
-            const dot = $('mobile-conn-dot'), status = $('mobile-conn-status');
-            if (!dot || !status) return;
-            if (state === 'connected') {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-                status.className = 'text-xs text-emerald-400 font-semibold';
-            } else if (state === 'connecting') {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                status.className = 'text-xs text-amber-300';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-                status.className = 'text-xs text-rose-400';
-            }
-            status.textContent = text;
-        }
-
-        function scheduleMobileReconnect(delayMs) {
-            if (!mobileWantsConnection || !mobileTargetDigits) return;
-            clearTimeout(mobileRetryTimer);
-            mobileRetryCount++;
-            if (mobileRetryCount > 12) {
-                updateMobileConnUI('error', 'Revisa el PIN de 4 números.');
-                $('mobile-connect-card').classList.remove('hidden');
-                return;
-            }
-            const wait = delayMs !== undefined ? delayMs : Math.min(8000, 1000 * mobileRetryCount);
-            updateMobileConnUI('connecting', 'Reconectando...');
-            mobileRetryTimer = setTimeout(() => connectMobileToHost(null, mobileTargetDigits, true), wait);
-        }
-
-        function handleMobileAckMsg(msg) {
-            if (!msg) return;
-            if (msg.type === 'PONG' || msg.type === 'WELCOME') {
-                mobileLastPong = Date.now();
-                if (!mobileMqttReady) {
-                    mobileMqttReady = true;
-                    onMobileLinkReady(mobileTargetDigits);
-                }
-                return;
-            }
-            if (msg.type === 'ACK') {
-                mobileLastPong = Date.now();
-                const item = mobileSentLog.find(x => x.msgId === msg.msgId);
-                if (item) { item.acked = true; item.ok = msg.ok !== false; renderMobileSentLog(); }
-                if (msg.ok === false) playBeep('error');
-            }
-        }
-
-        function onMobileLinkReady(digits) {
-            mobileRetryCount = 0;
-            mobileLastPong = Date.now();
-            safeStorageSet(STORAGE_KEYS.MOBILE_LAST_ROOM, digits);
-            updateMobileConnUI('connected', `Conectado a Caja ${digits}`);
-            $('mobile-connect-card').classList.add('hidden');
-            playBeep('cash');
-            if (!mobileScannerInstance) startMobileCamera();
-        }
-
-        function connectMobileMqtt(digits, brokerIdx) {
-            if (typeof mqtt === 'undefined') return;
-            const idx = brokerIdx || 0;
-            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
-            try {
-                clearInterval(mobileHelloTimer);
-                if (mobileMqtt) { try { mobileMqtt.end(true); } catch (e) {} mobileMqtt = null; }
-                mobileMqttReady = false;
-                const toHost = `cajapos/v2/${digits}/to-host`;
-                const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(brokerUrl, {
-                    clientId: 'cajapos-mob-' + digits + '-' + Math.random().toString(36).slice(2, 7),
-                    clean: true,
-                    reconnectPeriod: 3000,
-                    connectTimeout: 6000
-                });
-                mobileMqtt = client;
-                const fallbackTimer = setTimeout(() => {
-                    if (!client.connected && mobileMqtt === client && idx + 1 < MQTT_BROKERS.length) {
-                        connectMobileMqtt(digits, idx + 1);
-                    }
-                }, 4500);
-                client.on('connect', () => {
-                    clearTimeout(fallbackTimer);
-                    client.subscribe(toMobile, { qos: 1 }, () => {
-                        const sendHello = () => {
-                            if (!mobileWantsConnection || mobileMqttReady) { clearInterval(mobileHelloTimer); return; }
-                            try { if (client.connected) client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
-                        };
-                        sendHello();
-                        clearInterval(mobileHelloTimer);
-                        mobileHelloTimer = setInterval(sendHello, 2500);
-                    });
-                });
-                client.on('message', (topic, message) => {
-                    if (topic !== toMobile) return;
-                    try { handleMobileAckMsg(JSON.parse(message.toString())); } catch (e) {}
-                });
-                client.on('offline', () => { mobileMqttReady = false; });
-                client.on('error', () => { mobileMqttReady = false; });
-            } catch (e) {}
-        }
-
-        function connectMobileToHost(event, directCode, isRetry) {
-            if (event) event.preventDefault();
-            if (typeof Peer === 'undefined' && typeof mqtt === 'undefined') {
-                setTimeout(() => { if (!$('mobile-scanner-view').classList.contains('hidden')) connectMobileToHost(null, directCode || undefined); }, 1000);
-                return;
-            }
-            const rawInput = directCode || $('mobile-room-input').value.trim();
-            const digits = String(rawInput).replace(/^CAJA-/i, '').replace(/\D/g, '');
-            if (digits.length !== 4) { showToast('Escribe los 4 números del computador.', 'warning'); return; }
-
-            if (!isRetry) mobileRetryCount = 0;
-            mobileTargetDigits = digits;
-            mobileWantsConnection = true;
-            $('mobile-room-input').value = digits;
-            const targetPeerId = sanitizePeerId(`CAJA-${digits}`);
-
-            clearInterval(mobileHeartbeat);
-            clearTimeout(mobilePeerTimeout);
-            if (!isRetry || !mobileMqtt || !mobileMqtt.connected) connectMobileMqtt(digits);
-
-            if (typeof Peer === 'undefined') {
-                updateMobileConnUI('connecting', `Conectando a Caja ${digits}...`);
-                return;
-            }
-
-            try {
-                if (mobilePeer) { try { mobilePeer.destroy(); } catch (e) {} }
-                mobileConnection = null;
-                if (!mobileMqttReady) updateMobileConnUI('connecting', `Conectando a Caja ${digits}...`);
-                const peer = new Peer(PEER_CONFIG);
-                mobilePeer = peer;
-
-                peer.on('open', () => {
-                    const conn = peer.connect(targetPeerId, { serialization: 'json' });
-                    mobileConnection = conn;
-                    mobilePeerTimeout = setTimeout(() => {
-                        if (!conn.open && !mobileMqttReady && mobileWantsConnection) {
-                            try { conn.close(); } catch (e) {}
-                            scheduleMobileReconnect(500);
-                        }
-                    }, 6000);
-                    conn.on('open', () => {
-                        clearTimeout(mobilePeerTimeout);
-                        onMobileLinkReady(digits);
-                        mobileHeartbeat = setInterval(() => {
-                            try { if (conn.open) conn.send({ type: 'PING' }); } catch (e) {}
-                            try { if (mobileMqtt && mobileMqtt.connected) mobileMqtt.publish(`cajapos/v2/${digits}/to-host`, JSON.stringify({ type: 'PING' })); } catch (e) {}
-                            if (Date.now() - mobileLastPong > 18000 && mobileWantsConnection && !mobileMqttReady) {
-                                clearInterval(mobileHeartbeat);
-                                try { conn.close(); } catch (e) {}
-                                updateMobileConnUI('error', 'Conexión perdida');
-                                scheduleMobileReconnect(500);
-                            }
-                        }, 5000);
-                    });
-                    conn.on('data', handleMobileAckMsg);
-                    const onGone = () => {
-                        clearTimeout(mobilePeerTimeout);
-                        if (mobileConnection === conn) mobileConnection = null;
-                        if (mobileWantsConnection && !mobileMqttReady) {
-                            clearInterval(mobileHeartbeat);
-                            scheduleMobileReconnect();
-                        }
-                    };
-                    conn.on('close', onGone);
-                    conn.on('error', onGone);
-                });
-
-                peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
-
-                peer.on('error', (err) => {
-                    clearTimeout(mobilePeerTimeout);
-                    if (err && err.type === 'peer-unavailable' && mobileRetryCount >= 3 && !mobileMqttReady) {
-                        clearInterval(mobileHeartbeat);
-                        updateMobileConnUI('error', `Caja ${digits} no encontrada`);
-                        $('mobile-connect-card').classList.remove('hidden');
-                        mobileWantsConnection = false;
-                        return;
-                    }
-                    if (!mobileMqttReady) scheduleMobileReconnect();
-                });
-            } catch (e) {
-                if (!mobileMqttReady) scheduleMobileReconnect();
-            }
-        }
-
-        async function toggleMobileRemoteCamera() {
-            if (mobileScannerInstance) await stopMobileCamera();
-            else await startMobileCamera();
-        }
-
-        async function stopMobileCamera() {
-            const wrapper = $('remote-mobile-reader-wrapper');
-            const btnTxt = $('txt-mobile-camera');
-            const torchBtn = $('btn-mobile-torch');
-            const inst = mobileScannerInstance;
-            mobileScannerInstance = null;
-            mobileTorchOn = false;
-            if (inst) {
-                try { await inst.stop(); } catch (e) {}
-                try { inst.clear(); } catch (e) {}
-            }
-            if (wrapper) wrapper.classList.add('hidden');
-            if (torchBtn) torchBtn.classList.add('hidden');
-            if (btnTxt) btnTxt.textContent = 'Abrir cámara';
-            const torchTxt = $('txt-mobile-torch');
-            if (torchTxt) torchTxt.textContent = 'Linterna';
-        }
-
-        let _mobileCamStarting = false;
-        async function startMobileCamera() {
-            if (mobileScannerInstance || _mobileCamStarting) return;
-            if (typeof Html5Qrcode === 'undefined') { setTimeout(startMobileCamera, 1000); return; }
-            _mobileCamStarting = true;
-            const wrapper = $('remote-mobile-reader-wrapper');
-            const btnTxt = $('txt-mobile-camera');
-            const torchBtn = $('btn-mobile-torch');
-            wrapper.classList.remove('hidden');
-            btnTxt.textContent = 'Cerrar cámara';
-            try {
-                const scanner = makeScanner('remote-mobile-reader');
-                mobileScannerInstance = scanner;
-                await scanner.start(
-                    { facingMode: 'environment' },
-                    { fps: 15, qrbox: { width: 260, height: 140 } },
-                    (text) => { if (gunScanMode === 'continuous' || isGunTriggerPressed) sendBarcodeFromMobile(text, false); },
-                    () => {}
-                );
-                const v = document.querySelector('#remote-mobile-reader video');
-                if (v) { v.setAttribute('playsinline', 'true'); v.setAttribute('muted', 'true'); }
-                try {
-                    const caps = scanner.getRunningTrackCameraCapabilities();
-                    if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-                        torchBtn.classList.remove('hidden');
-                    }
-                } catch (e) {}
-            } catch (err) {
-                await stopMobileCamera();
-                showToast('No se pudo abrir la cámara. Revisa permisos en el navegador.', 'error');
-            } finally {
-                _mobileCamStarting = false;
-            }
-        }
-
-        async function toggleMobileTorch() {
-            if (!mobileScannerInstance) return;
-            try {
-                const next = !mobileTorchOn;
-                await mobileScannerInstance.applyVideoConstraints({ advanced: [{ torch: next }] });
-                mobileTorchOn = next;
-                $('txt-mobile-torch').textContent = mobileTorchOn ? 'Apagar luz' : 'Linterna';
-            } catch (e) {
-                showToast('Tu navegador no permite controlar la linterna.', 'info');
-            }
-        }
-
-        function sendBarcodeFromMobile(rawCode, bypassCooldown) {
-            const barcode = String(rawCode).trim();
-            if (!barcode) return;
-            const now = Date.now();
-            if (!bypassCooldown && barcode === mobileLastCode && (now - mobileLastCodeTime) < 1400) return;
-            mobileLastCode = barcode;
-            mobileLastCodeTime = now;
-
-            const hasPeer = !!(mobileConnection && mobileConnection.open);
-            const hasMqtt = !!(mobileMqtt && mobileMqtt.connected);
-            if (!hasPeer && !hasMqtt) {
-                playBeep('error');
-                showToast('Pistola sin conexión al computador.', 'warning');
-                if (mobileWantsConnection) scheduleMobileReconnect(200);
-                return;
-            }
-            const qty = Math.max(0.1, Number(mobileGunQty) || 1);
-            const msgId = 'M-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-            const payload = { type: 'SCAN', msgId, barcode, qty };
-            let sent = false;
-            if (hasPeer) {
-                try { mobileConnection.send(payload); sent = true; } catch (e) {}
-            }
-            if (hasMqtt && mobileTargetDigits) {
-                try { mobileMqtt.publish(`cajapos/v2/${mobileTargetDigits}/to-host`, JSON.stringify(payload), { qos: 1 }); sent = true; } catch (e) {}
-            }
-            if (!sent) { showToast('No se pudo enviar. Reintenta.', 'error'); return; }
-
-            playBeep('success');
-            try { if (navigator.vibrate) navigator.vibrate(110); } catch (e) {}
-            if (gunScanMode === 'trigger') pressGunTrigger(false);
-
-            mobileSentLog.unshift({
-                msgId, barcode, qty, acked: false, ok: true,
-                time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-            });
-            if (mobileSentLog.length > 6) mobileSentLog.length = 6;
-            renderMobileSentLog();
-        }
-
-        function renderMobileSentLog() {
-            const c = $('mobile-sent-log');
-            if (!c) return;
-            if (mobileSentLog.length === 0) {
-                c.innerHTML = '<div class="text-slate-500 text-center py-3">Apunta a un código y escanea.</div>';
-                return;
-            }
-            c.innerHTML = mobileSentLog.map(item => {
-                let badge;
-                if (!item.acked) badge = '<span class="inline-flex px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px]">Enviando...</span>';
-                else if (item.ok) badge = '<span class="inline-flex px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">✓ Recibido en PC</span>';
-                else badge = '<span class="inline-flex px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-semibold">⚠ No existe</span>';
-                return `
-                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-bold text-[11px]">x${item.qty}</span>
-                            <span class="font-mono font-bold text-white truncate">${escapeHTML(item.barcode)}</span>
-                            <span class="text-slate-500 text-[10px] shrink-0">${escapeHTML(item.time)}</span>
-                        </div>
-                        <div class="shrink-0">${badge}</div>
-                    </div>`;
-            }).join('');
         }
     </script>
 </body>
