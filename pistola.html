@@ -5,146 +5,136 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pistola | CajaPOS</title>
 
-    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-    <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap)" rel="stylesheet">
-    <script defer src="[https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js](https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js)"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-    <script src="[https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js](https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js)"></script>
-    <script src="[https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js](https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js)"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #09090b; }
         @keyframes softFade {
-            from { opacity: 0; transform: translateY(5px); }
+            from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .soft-enter {
-            animation: softFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .soft-enter { animation: none !important; }
-            * { transition-duration: 0.01ms !important; }
-        }
+        .soft-enter { animation: softFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
         #reader video {
-            border-radius: 1rem !important;
+            border-radius: 1.25rem !important;
             object-fit: cover !important;
             width: 100% !important;
-            max-height: 44vh !important;
+            height: 100% !important;
+            max-height: 52vh !important;
         }
+        #reader { border: none !important; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col select-none antialiased">
+<body class="text-zinc-100 min-h-screen flex flex-col select-none antialiased">
 
-    <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="text-base font-black tracking-tight text-white">PISTOLA</span>
-                <span id="wakelock-badge" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Pantalla activa</span>
-            </div>
-            <div class="flex items-center gap-2 mt-0.5">
-                <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 transition-colors"></span>
-                <span id="conn-text" class="text-xs font-medium text-slate-300 transition-colors">Ingresa el PIN de 4 números</span>
+    <!-- Header minimalista -->
+    <header class="bg-zinc-950/90 backdrop-blur-md border-b border-white/[0.07] px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-2.5">
+            <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 transition-colors"></span>
+            <div>
+                <div class="text-sm font-bold tracking-tight text-white leading-none">Pistola</div>
+                <div id="conn-text" class="text-[11px] text-zinc-400 mt-0.5">Sin conectar</div>
             </div>
         </div>
-        <button type="button" onclick="togglePinPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold transition active:scale-[0.97]">
+        <button type="button" onclick="showPinPanel()" id="btn-change-pin"
+            class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 text-xs font-semibold transition active:scale-[0.97]">
             PIN
         </button>
     </header>
 
-    <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-4 flex flex-col">
+    <main class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-center gap-4">
 
-        <!-- PIN -->
-        <section id="pin-panel" class="soft-enter bg-slate-900 border-2 border-amber-500/45 rounded-3xl p-4 space-y-3 shadow-xl">
-            <p class="text-sm font-bold text-white text-center">PIN de la caja (4 números)</p>
+        <!-- Vista PIN -->
+        <section id="pin-panel" class="soft-enter bg-zinc-900/90 border border-white/[0.08] rounded-3xl p-6 space-y-5 shadow-2xl">
+            <div class="text-center space-y-1">
+                <h1 class="text-lg font-bold text-white">Conectar a la Caja</h1>
+                <p class="text-xs text-zinc-400">Ingresa el PIN de 4 números que aparece en tu computador</p>
+            </div>
 
-            <div class="flex gap-2">
-                <input type="tel" inputmode="numeric" id="pin-input" maxlength="4" placeholder="0000"
-                    class="flex-1 px-3 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl text-2xl font-mono font-black text-center tracking-[0.35em] text-amber-400 outline-none transition">
-                <button type="button" onclick="connectRoom()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition active:scale-[0.97] shadow-lg">
+            <div class="space-y-3">
+                <input type="tel" inputmode="numeric" id="pin-input" maxlength="4" placeholder="0000" autocomplete="off"
+                    oninput="onPinInput(this)"
+                    class="w-full px-4 py-4 bg-zinc-950 border border-white/[0.1] focus:border-emerald-500 rounded-2xl text-3xl font-mono font-extrabold text-center tracking-[0.4em] text-white placeholder-zinc-700 outline-none transition">
+
+                <button type="button" onclick="connectRoom()"
+                    class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-[0.98] shadow-lg shadow-emerald-950/50">
                     Conectar
                 </button>
             </div>
-
-            <div class="grid grid-cols-5 gap-2 pt-1">
-                <button type="button" onclick="addDigit('1')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">1</button>
-                <button type="button" onclick="addDigit('2')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">2</button>
-                <button type="button" onclick="addDigit('3')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">3</button>
-                <button type="button" onclick="addDigit('4')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">4</button>
-                <button type="button" onclick="addDigit('5')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">5</button>
-                <button type="button" onclick="addDigit('6')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">6</button>
-                <button type="button" onclick="addDigit('7')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">7</button>
-                <button type="button" onclick="addDigit('8')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">8</button>
-                <button type="button" onclick="addDigit('9')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg transition">9</button>
-                <button type="button" onclick="clearDigits()" class="py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs transition">Borrar</button>
-            </div>
         </section>
 
-        <!-- Cantidad -->
-        <section class="soft-enter bg-slate-900 border border-slate-800 rounded-3xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-300">Cantidad por lectura</span>
-                <span id="qty-label" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold text-xs">x1</span>
-            </div>
-            <div class="grid grid-cols-5 gap-2">
-                <button type="button" onclick="setQty(1)" class="qty-btn py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-sm transition-all" data-q="1">x1</button>
-                <button type="button" onclick="setQty(6)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm transition-all" data-q="6">x6</button>
-                <button type="button" onclick="setQty(12)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm transition-all" data-q="12">x12</button>
-                <button type="button" onclick="setQty(24)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm transition-all" data-q="24">x24</button>
-                <input type="number" id="custom-qty" min="0.1" step="0.1" value="1" aria-label="Cantidad" oninput="setQty(Number(this.value) || 1, true)"
-                    class="px-2 py-2 bg-slate-950 border border-slate-700 rounded-xl text-center text-sm font-extrabold text-emerald-400 outline-none">
-            </div>
-        </section>
+        <!-- Vista Escáner -->
+        <section id="scanner-panel" class="hidden soft-enter flex-1 flex flex-col gap-3.5">
 
-        <!-- Cámara y Gatillo -->
-        <section class="soft-enter bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3.5 shadow-xl">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
-                    <button type="button" id="mode-trigger" onclick="setMode('trigger')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white transition-all">Gatillo</button>
-                    <button type="button" id="mode-cont" onclick="setMode('continuous')" class="px-3 py-1.5 rounded-lg text-slate-400 transition-all">Continuo</button>
+            <!-- Visor de cámara -->
+            <div id="reader-box" class="relative flex-1 min-h-[280px] max-h-[52vh] bg-zinc-950 rounded-3xl overflow-hidden border border-white/[0.08] flex items-center justify-center shadow-2xl">
+                <div id="reader" class="w-full h-full"></div>
+
+                <div id="reader-placeholder" class="text-center p-6 space-y-3">
+                    <p class="text-sm font-semibold text-zinc-300">Cámara pausada</p>
+                    <button type="button" onclick="startCamera()"
+                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition active:scale-[0.97]">
+                        Activar cámara
+                    </button>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="torch-btn" onclick="toggleTorch()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold transition">Luz</button>
-                    <button type="button" onclick="toggleCamera()" id="cam-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition active:scale-[0.97]">
-                        Abrir cámara
+
+                <!-- Línea guía -->
+                <div id="laser-overlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div class="w-4/5 h-0.5 bg-emerald-400/80 rounded-full shadow-[0_0_12px_rgba(52,211,153,0.7)]"></div>
+                </div>
+
+                <!-- Controles flotantes sobre la cámara -->
+                <div id="cam-controls" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                    <button type="button" onclick="stopCamera()"
+                        class="pointer-events-auto px-3 py-1.5 rounded-xl bg-zinc-950/75 backdrop-blur-md border border-white/10 text-zinc-200 text-xs font-semibold transition active:scale-[0.96]">
+                        Pausar
+                    </button>
+                    <button type="button" id="torch-btn" onclick="toggleTorch()"
+                        class="hidden pointer-events-auto px-3 py-1.5 rounded-xl bg-zinc-950/75 backdrop-blur-md border border-white/10 text-amber-300 text-xs font-semibold transition active:scale-[0.96]">
+                        Luz
                     </button>
                 </div>
             </div>
 
-            <div id="reader-box" class="bg-black rounded-2xl overflow-hidden border border-slate-800 relative min-h-[220px] flex items-center justify-center transition-all">
-                <div id="reader" class="w-full"></div>
-                <div id="reader-placeholder" class="text-center p-5 space-y-1">
-                    <p class="text-sm font-bold text-slate-200">Cámara lista</p>
-                    <p class="text-xs text-slate-400">Conecta el PIN o toca <strong>Abrir cámara</strong>.</p>
+            <!-- Controles inferiores simples -->
+            <div class="bg-zinc-900/90 border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 bg-zinc-950 border border-white/[0.07] rounded-xl p-1">
+                    <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">-</button>
+                    <span id="qty-display" class="w-10 text-center text-xs font-bold text-emerald-400 tabular-nums">x1</span>
+                    <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">+</button>
                 </div>
-                <div id="laser-overlay" class="hidden pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <div id="laser-line" class="w-4/5 h-1 bg-slate-400/60 rounded-full transition-all duration-150"></div>
-                    <span id="laser-msg" class="mt-2.5 px-3 py-1 rounded-full bg-slate-950/90 text-xs font-bold text-slate-100 border border-slate-700 transition-all">
-                        Mantén apretado el botón
-                    </span>
+
+                <div class="flex bg-zinc-950 p-1 rounded-xl border border-white/[0.07] text-xs font-semibold">
+                    <button type="button" id="mode-auto" onclick="setMode('auto')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">Auto</button>
+                    <button type="button" id="mode-manual" onclick="setMode('manual')" class="px-3 py-1.5 rounded-lg text-zinc-400 transition">Botón</button>
                 </div>
             </div>
 
+            <!-- Botón manual (solo en modo Botón) -->
             <button type="button" id="trigger-btn"
                 onmousedown="setTrigger(true)" onmouseup="setTrigger(false)" onmouseleave="setTrigger(false)"
                 ontouchstart="setTrigger(true, event)" ontouchend="setTrigger(false, event)" ontouchcancel="setTrigger(false, event)"
-                class="w-full py-5 px-4 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 active:from-rose-500 active:to-rose-700 text-white font-black text-base tracking-wide shadow-xl flex items-center justify-center touch-none transition-transform active:scale-[0.98]">
-                <span id="trigger-label">MANTÉN PARA ESCANEAR</span>
+                class="hidden w-full py-5 rounded-2xl bg-emerald-600 active:bg-emerald-500 text-white font-extrabold text-sm tracking-wide shadow-lg touch-none transition active:scale-[0.98]">
+                MANTÉN PARA ESCANEAR
             </button>
-        </section>
 
-        <!-- Últimos envíos -->
-        <section class="soft-enter bg-slate-900 border border-slate-800 rounded-3xl p-3.5 space-y-2">
-            <div class="text-xs font-bold text-slate-300">Últimos envíos</div>
-            <div id="log-list" class="space-y-1.5 text-xs">
-                <div class="text-slate-500 text-center py-2">Sin lecturas aún.</div>
+            <!-- Última lectura -->
+            <div id="last-scan-box" class="bg-zinc-900/70 border border-white/[0.06] rounded-2xl px-4 py-3 flex items-center justify-between text-xs min-h-[46px]">
+                <span class="text-zinc-500">Apunta al código de barras...</span>
             </div>
         </section>
+
     </main>
 
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyDndA6if-atswepI5tu3fgWBFNUhBxASwQ",
             authDomain: "caja-pos10.firebaseapp.com",
-            databaseURL: "[https://caja-pos10-default-rtdb.firebaseio.com](https://caja-pos10-default-rtdb.firebaseio.com)",
+            databaseURL: "https://caja-pos10-default-rtdb.firebaseio.com",
             projectId: "caja-pos10",
             storageBucket: "caja-pos10.firebasestorage.app",
             messagingSenderId: "236274868186",
@@ -156,9 +146,9 @@
 
         let targetDigits = '', isConnected = false, roomStatusRef = null;
         let scanner = null, camActive = false, torchOn = false, wakeLock = null;
-        let mode = 'trigger', triggerHeld = false, qty = 1, lastCode = '', lastTime = 0, logs = [];
+        let mode = 'auto', triggerHeld = false, qty = 1, lastCode = '', lastTime = 0;
 
-        function $(id) { return document.getElementById(id); }
+        const $ = (id) => document.getElementById(id);
 
         function beep(ok = true) {
             try {
@@ -174,131 +164,98 @@
 
         async function lockScreen() {
             try {
-                if ('wakeLock' in navigator) {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                    $('wakelock-badge').classList.remove('hidden');
-                    wakeLock.addEventListener('release', () => $('wakelock-badge').classList.add('hidden'));
-                }
+                if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
             } catch (e) {}
         }
 
-        function togglePinPanel() {
-            const p = $('pin-panel');
-            p.classList.toggle('hidden');
-            if (!p.classList.contains('hidden')) {
-                p.classList.remove('soft-enter');
-                void p.offsetWidth;
-                p.classList.add('soft-enter');
-            }
+        function onPinInput(el) {
+            el.value = el.value.replace(/\D/g, '').slice(0, 4);
+            if (el.value.length === 4) setTimeout(() => connectRoom(), 120);
         }
 
-        function addDigit(d) {
-            const i = $('pin-input');
-            if (i.value.length >= 4) return;
-            i.value += d;
-            if (i.value.length === 4) setTimeout(() => connectRoom(), 140);
+        function showPinPanel() {
+            $('pin-panel').classList.remove('hidden');
+            $('scanner-panel').classList.add('hidden');
+            $('pin-input').focus();
         }
 
-        function clearDigits() { $('pin-input').value = ''; }
+        function showScannerPanel() {
+            $('pin-panel').classList.add('hidden');
+            $('scanner-panel').classList.remove('hidden');
+        }
 
-        function setQty(val, custom) {
-            qty = Math.max(0.1, Number(val) || 1);
-            if (!custom) $('custom-qty').value = qty;
-            $('qty-label').textContent = `x${qty}`;
-            document.querySelectorAll('.qty-btn').forEach(b => {
-                const on = !custom && Number(b.dataset.q) === qty;
-                b.className = 'qty-btn py-2.5 rounded-xl font-extrabold text-sm transition-all ' + (on ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-800 text-slate-200');
-            });
+        function changeQty(delta) {
+            qty = Math.max(1, qty + delta);
+            $('qty-display').textContent = `x${qty}`;
         }
 
         function setMode(m) {
             mode = m;
-            const isTrig = m === 'trigger';
-            $('mode-trigger').className = 'px-3 py-1.5 rounded-lg transition-all ' + (isTrig ? 'bg-sky-600 text-white' : 'text-slate-400');
-            $('mode-cont').className = 'px-3 py-1.5 rounded-lg transition-all ' + (!isTrig ? 'bg-emerald-600 text-white' : 'text-slate-400');
-            $('trigger-btn').classList.toggle('hidden', !isTrig);
-            triggerHeld = !isTrig;
-            updateLaserVisual();
+            const isAuto = m === 'auto';
+            $('mode-auto').className = 'px-3 py-1.5 rounded-lg transition ' + (isAuto ? 'bg-emerald-600 text-white' : 'text-zinc-400');
+            $('mode-manual').className = 'px-3 py-1.5 rounded-lg transition ' + (!isAuto ? 'bg-emerald-600 text-white' : 'text-zinc-400');
+            $('trigger-btn').classList.toggle('hidden', isAuto);
+            triggerHeld = false;
         }
 
         function setTrigger(down, ev) {
             if (ev && ev.cancelable) ev.preventDefault();
-            if (mode !== 'trigger') return;
+            if (mode !== 'manual') return;
             triggerHeld = down;
-            if (down && navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
-            updateLaserVisual();
-        }
-
-        function updateLaserVisual() {
-            const line = $('laser-line'), msg = $('laser-msg'), lbl = $('trigger-label');
-            if (mode === 'continuous') {
-                line.className = 'w-4/5 h-1 bg-emerald-400 rounded-full shadow-[0_0_10px_#34d399] transition-all duration-150';
-                msg.textContent = 'ESCANEO CONTINUO';
-            } else if (triggerHeld) {
-                line.className = 'w-4/5 h-1.5 bg-rose-500 rounded-full shadow-[0_0_14px_#f43f5e] transition-all duration-75';
-                msg.textContent = 'LEYENDO... SUELTA AL LEER';
-                lbl.textContent = 'LEYENDO...';
-            } else {
-                line.className = 'w-4/5 h-1 bg-slate-400/60 rounded-full transition-all duration-150';
-                msg.textContent = 'Mantén apretado el botón';
-                lbl.textContent = 'MANTÉN PARA ESCANEAR';
-            }
+            $('trigger-btn').textContent = down ? 'LEYENDO...' : 'MANTÉN PARA ESCANEAR';
+            if (down && navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
         }
 
         function setConnStatus(state, txt) {
             const dot = $('conn-dot'), el = $('conn-text');
             el.textContent = txt;
-            if (state === 'ok') { dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse transition-colors'; el.className = 'text-xs font-bold text-emerald-400 transition-colors'; }
-            else if (state === 'wait') { dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse transition-colors'; el.className = 'text-xs font-semibold text-amber-300 transition-colors'; }
-            else { dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 transition-colors'; el.className = 'text-xs font-semibold text-rose-400 transition-colors'; }
+            if (state === 'ok') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 transition-colors';
+                el.className = 'text-[11px] font-semibold text-emerald-400 mt-0.5';
+            } else if (state === 'wait') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse transition-colors';
+                el.className = 'text-[11px] font-medium text-amber-300 mt-0.5';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 transition-colors';
+                el.className = 'text-[11px] font-medium text-rose-400 mt-0.5';
+            }
         }
 
         function connectRoom(directDigits) {
             const digits = String(directDigits || $('pin-input').value || '').replace(/\D/g, '');
-            if (digits.length !== 4) {
-                alert('Escribe los 4 números de la caja.');
-                return;
-            }
+            if (digits.length !== 4) return;
+
             targetDigits = digits;
             $('pin-input').value = digits;
             setConnStatus('wait', `Conectando a ${digits}...`);
 
             if (roomStatusRef) roomStatusRef.off();
-
             roomStatusRef = db.ref(`salas/${digits}/activa`);
             roomStatusRef.on('value', (snap) => {
-                const activa = snap.val();
-                if (activa) {
+                if (snap.val()) {
                     if (!isConnected) {
                         isConnected = true;
                         setConnStatus('ok', `Conectado · PIN ${digits}`);
-                        $('pin-panel').classList.add('hidden');
+                        showScannerPanel();
                         db.ref(`salas/${digits}/celularConectado`).set(firebase.database.ServerValue.TIMESTAMP);
                         beep(true);
-                        if (navigator.vibrate) try { navigator.vibrate([80, 50, 80]); } catch (e) {}
+                        if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}
                         if (!camActive) startCamera();
                     }
                 } else {
                     isConnected = false;
                     setConnStatus('err', `PIN ${digits} sin caja abierta`);
-                    $('pin-panel').classList.remove('hidden');
+                    showPinPanel();
                 }
-            }, (err) => {
-                setConnStatus('err', 'Error de conexión');
-                console.error(err);
-            });
-        }
-
-        async function toggleCamera() {
-            if (camActive) await stopCamera();
-            else await startCamera();
+            }, () => setConnStatus('err', 'Error de conexión'));
         }
 
         async function startCamera() {
             if (camActive) return;
-            if (typeof Html5Qrcode === 'undefined') { setTimeout(startCamera, 500); return; }
+            if (typeof Html5Qrcode === 'undefined') { setTimeout(startCamera, 400); return; }
             $('reader-placeholder').classList.add('hidden');
             $('laser-overlay').classList.remove('hidden');
+            $('cam-controls').classList.remove('hidden');
             try {
                 const cfg = { verbose: false };
                 if (window.Html5QrcodeSupportedFormats) {
@@ -307,13 +264,10 @@
                 }
                 scanner = new Html5Qrcode('reader', cfg);
                 camActive = true;
-                $('cam-btn').textContent = 'Cerrar cámara';
                 await scanner.start(
                     { facingMode: 'environment' },
-                    { fps: 15, qrbox: { width: 260, height: 140 } },
-                    (code) => {
-                        if (mode === 'continuous' || triggerHeld) sendCode(code);
-                    },
+                    { fps: 15, qrbox: { width: 250, height: 140 } },
+                    (code) => { if (mode === 'auto' || triggerHeld) sendCode(code); },
                     () => {}
                 );
                 const v = document.querySelector('#reader video');
@@ -324,10 +278,9 @@
                 } catch (e) {}
             } catch (err) {
                 camActive = false;
-                $('cam-btn').textContent = 'Abrir cámara';
                 $('laser-overlay').classList.add('hidden');
+                $('cam-controls').classList.add('hidden');
                 $('reader-placeholder').classList.remove('hidden');
-                alert('Activa los permisos de cámara en el navegador para usar el visor.');
             }
         }
 
@@ -335,8 +288,8 @@
             camActive = false;
             torchOn = false;
             $('torch-btn').classList.add('hidden');
-            $('cam-btn').textContent = 'Abrir cámara';
             $('laser-overlay').classList.add('hidden');
+            $('cam-controls').classList.add('hidden');
             $('reader-placeholder').classList.remove('hidden');
             if (scanner) {
                 try { await scanner.stop(); } catch (e) {}
@@ -354,6 +307,12 @@
             } catch (e) {}
         }
 
+        function setLastScan(barcode, statusHtml) {
+            $('last-scan-box').innerHTML = `
+                <span class="font-mono font-bold text-white truncate"><span class="text-emerald-400 mr-1.5">x${qty}</span>${barcode}</span>
+                <span class="shrink-0 ml-2">${statusHtml}</span>`;
+        }
+
         function sendCode(code) {
             const clean = String(code || '').trim();
             if (!clean) return;
@@ -363,25 +322,13 @@
 
             if (!isConnected || !targetDigits) {
                 beep(false);
-                setConnStatus('err', 'Conecta primero el PIN');
-                $('pin-panel').classList.remove('hidden');
+                showPinPanel();
                 return;
             }
 
             const lecturaRef = db.ref(`salas/${targetDigits}/lecturas`).push();
             const msgId = lecturaRef.key;
-            const logItem = {
-                msgId,
-                barcode: clean,
-                qty,
-                acked: false,
-                ok: true,
-                time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-            };
-
-            logs.unshift(logItem);
-            if (logs.length > 6) logs.length = 6;
-            renderLogs();
+            setLastScan(clean, '<span class="text-amber-300 font-medium">Enviando...</span>');
 
             lecturaRef.set({
                 barcode: clean,
@@ -392,33 +339,23 @@
                 ackRef.on('value', (snap) => {
                     const res = snap.val();
                     if (res !== null) {
-                        logItem.acked = true;
-                        logItem.ok = res.ok !== false;
-                        renderLogs();
+                        const ok = res.ok !== false;
+                        setLastScan(clean, ok
+                            ? '<span class="text-emerald-400 font-bold">✓ En caja</span>'
+                            : '<span class="text-amber-400 font-bold">Nuevo producto</span>');
                         ackRef.off();
                         ackRef.remove();
                     }
                 });
             }).catch(() => {
                 beep(false);
-                setConnStatus('err', 'Error al enviar');
+                setLastScan(clean, '<span class="text-rose-400 font-bold">Error</span>');
             });
 
             beep(true);
-            if (navigator.vibrate) try { navigator.vibrate(100); } catch (e) {}
-            if (mode === 'trigger') setTrigger(false);
-        }
-
-        function renderLogs() {
-            $('log-list').innerHTML = logs.map(x => {
-                const st = !x.acked
-                    ? '<span class="text-amber-300 font-semibold text-[11px]">Enviando...</span>'
-                    : (x.ok ? '<span class="text-emerald-400 font-bold text-[11px]">✓ En caja</span>' : '<span class="text-rose-400 font-bold text-[11px]">⚠ Nuevo</span>');
-                return `<div class="soft-enter flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-950 border border-slate-800">
-                    <span class="font-mono font-bold text-white"><span class="text-sky-400 mr-1.5">x${x.qty}</span>${x.barcode}</span>
-                    <span>${st} <span class="text-slate-500 text-[10px] ml-1">${x.time}</span></span>
-                </div>`;
-            }).join('');
+            if (navigator.vibrate) try { navigator.vibrate(90); } catch (e) {}
+            if (mode === 'manual') setTrigger(false);
+            if (qty !== 1) { qty = 1; $('qty-display').textContent = 'x1'; }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
