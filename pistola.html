@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <script defer src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
     <style>
         #reader video {
             border-radius: 1rem !important;
@@ -178,8 +178,8 @@
 
     <script>
         const LAST_ROOM_KEY = 'cajapos_mobile_last_room_v4';
-        const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
-        let peer = null, conn = null, mqttClient = null, mqttReady = false, peerTimeout = null;
+        const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+        let peer = null, conn = null, mqttClient = null, mqttReady = false, peerTimeout = null, helloTimer = null;
         let scanner = null, torchOn = false;
         let gunQty = 1, scanMode = 'trigger', triggerPressed = false;
         let targetDigits = '', wantsConn = false, retryTimer = null, retryCount = 0;
@@ -466,23 +466,38 @@
             toast(`Vinculado a Caja ${digits}`, 'success');
         }
 
-        function connectMqtt(digits) {
+        function connectMqtt(digits, brokerIdx) {
             if (typeof mqtt === 'undefined') return;
+            const idx = brokerIdx || 0;
+            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
             try {
+                clearInterval(helloTimer);
                 if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
                 mqttReady = false;
                 const toHost = `cajapos/v2/${digits}/to-host`;
                 const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(MQTT_BROKER_URL, {
+                const client = mqtt.connect(brokerUrl, {
                     clientId: 'cajapos-gun-' + digits + '-' + Math.random().toString(36).slice(2, 7),
                     clean: true,
                     reconnectPeriod: 3000,
-                    connectTimeout: 8000
+                    connectTimeout: 6000
                 });
                 mqttClient = client;
+                const fallbackTimer = setTimeout(() => {
+                    if (!client.connected && mqttClient === client && idx + 1 < MQTT_BROKERS.length) {
+                        connectMqtt(digits, idx + 1);
+                    }
+                }, 4500);
                 client.on('connect', () => {
+                    clearTimeout(fallbackTimer);
                     client.subscribe(toMobile, { qos: 1 }, () => {
-                        try { client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                        const sendHello = () => {
+                            if (!wantsConn || mqttReady) { clearInterval(helloTimer); return; }
+                            try { if (client.connected) client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                        };
+                        sendHello();
+                        clearInterval(helloTimer);
+                        helloTimer = setInterval(sendHello, 2500);
                     });
                 });
                 client.on('message', (topic, message) => {
