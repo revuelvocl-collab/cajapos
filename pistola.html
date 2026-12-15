@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CajaPOS | Pistola Inalámbrica</title>
+    <title>Pistola de Escaneo | CajaPOS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+    
+    <!-- Firebase SDK (App + Realtime Database) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
     <style>
         #reader video {
             border-radius: 1rem !important;
@@ -15,296 +18,311 @@
             width: 100% !important;
             max-height: 44vh !important;
         }
-        body { -webkit-tap-highlight-color: transparent; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col select-none">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
 
-    <div id="hidden-file-scanner" class="hidden"></div>
-    <div id="toast-container" class="fixed top-3 left-3 right-3 z-50 flex flex-col gap-2 pointer-events-none max-w-md mx-auto"></div>
-
-    <!-- Barra Superior -->
-    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-20">
-        <div class="max-w-md mx-auto flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></svg>
-                </div>
-                <div class="min-w-0">
-                    <h1 class="text-sm font-extrabold text-white leading-tight truncate">Pistola Inalámbrica</h1>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                        <span id="conn-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
-                        <span id="conn-status" class="text-[11px] text-slate-400 truncate">Sin vincular</span>
-                    </div>
-                </div>
+    <!-- Barra superior -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-base font-black tracking-tight text-white">PISTOLA DE CÁMARA</span>
+                <span id="wakelock-badge" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Pantalla encendida</span>
             </div>
-            <button type="button" onclick="toggleConnectCard()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold shrink-0">
-                Código Sala
-            </button>
+            <div class="flex items-center gap-2 mt-0.5">
+                <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span id="conn-text" class="text-xs font-medium text-slate-300">Paso 1: Ingresa el PIN de 4 números</span>
+            </div>
         </div>
+        <button type="button" onclick="togglePinPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold">
+            Cambiar PIN
+        </button>
     </header>
 
-    <main class="flex-1 max-w-md w-full mx-auto p-3.5 space-y-3">
+    <main class="flex-1 max-w-md w-full mx-auto p-4 space-y-4 flex flex-col">
 
-        <!-- Aviso si está incrustado en iframe (Google Sites) -->
-        <div id="iframe-warning" class="hidden bg-rose-950/60 border border-rose-500/50 rounded-2xl p-3.5 space-y-2">
-            <p class="text-xs text-rose-200 leading-relaxed">
-                <strong>Aviso Google Sites:</strong> Esta página está dentro de un cuadro incrustado y el navegador suele bloquear la cámara en vivo aquí.
-            </p>
-            <div class="flex flex-wrap gap-2">
-                <a id="open-tab-link" href="#" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-                    Abrir en pestaña nueva
-                </a>
-                <span class="text-[11px] text-rose-300 self-center">O usa el botón <strong>Foto</strong> abajo.</span>
+        <!-- Paso 1 y 2: PIN de 4 dígitos -->
+        <section id="pin-panel" class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div class="text-center space-y-1">
+                <p class="text-sm font-bold text-white">Escribe los 4 números que ves en la pantalla del PC</p>
+                <p class="text-xs text-slate-400">Al conectar se encenderá la cámara automáticamente</p>
             </div>
-        </div>
 
-        <!-- Paso 1: Permiso de Cámara Explícito -->
-        <div id="perm-card" class="bg-slate-900 border-2 border-sky-500/40 rounded-2xl p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-bold text-white">1. Permiso de Cámara</h2>
-                    <p id="perm-desc" class="text-xs text-slate-400 mt-0.5">Toca el botón para autorizar la cámara en tu celular.</p>
-                </div>
-                <span id="perm-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 shrink-0">Pendiente</span>
+            <div class="flex gap-2">
+                <input type="tel" inputmode="numeric" id="pin-input" maxlength="4" placeholder="0000"
+                    class="flex-1 px-3 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl text-2xl font-mono font-black text-center tracking-[0.35em] text-amber-400 outline-none">
+                <button type="button" onclick="connectRoom()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">
+                    Conectar
+                </button>
             </div>
-            <button type="button" id="btn-ask-perm" onclick="requestCameraPermission(true)" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white font-bold text-sm transition shadow-lg">
-                Permitir y Activar Cámara
-            </button>
-        </div>
 
-        <!-- Paso 2: Vincular con los 4 dígitos del Notebook -->
-        <div id="connect-card" class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-5 gap-2 pt-1">
+                <button type="button" onclick="addDigit('1')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">1</button>
+                <button type="button" onclick="addDigit('2')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">2</button>
+                <button type="button" onclick="addDigit('3')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">3</button>
+                <button type="button" onclick="addDigit('4')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">4</button>
+                <button type="button" onclick="addDigit('5')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">5</button>
+                <button type="button" onclick="addDigit('6')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">6</button>
+                <button type="button" onclick="addDigit('7')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">7</button>
+                <button type="button" onclick="addDigit('8')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">8</button>
+                <button type="button" onclick="addDigit('9')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 font-extrabold text-lg">9</button>
+                <button type="button" onclick="clearDigits()" class="py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Borrar</button>
+            </div>
+        </section>
+
+        <!-- Cantidad por lectura -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
-                <h2 class="text-sm font-bold text-amber-300">2. Ingresa los 4 dígitos del PC</h2>
-                <span class="text-[11px] text-slate-400">Ej. 4829</span>
+                <span class="text-xs font-bold text-slate-300">¿Cuántos sumas por cada código?</span>
+                <span id="qty-label" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold text-xs">x1 unidad</span>
             </div>
-
-            <form onsubmit="connectToHost(event)" class="space-y-2">
-                <input type="tel" inputmode="numeric" id="room-input" placeholder="0000" maxlength="4" autocomplete="off"
-                    class="w-full px-3 py-3 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-3xl font-mono font-black text-center tracking-[0.4em] text-amber-400 outline-none">
-            </form>
-
-            <div id="connect-card-status" class="hidden text-center text-xs font-semibold px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-300"></div>
-
-            <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="addPinDigit('1')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">1</button>
-                <button type="button" onclick="addPinDigit('2')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">2</button>
-                <button type="button" onclick="addPinDigit('3')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">3</button>
-                <button type="button" onclick="addPinDigit('4')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">4</button>
-                <button type="button" onclick="addPinDigit('5')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">5</button>
-                <button type="button" onclick="addPinDigit('6')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">6</button>
-                <button type="button" onclick="addPinDigit('7')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">7</button>
-                <button type="button" onclick="addPinDigit('8')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">8</button>
-                <button type="button" onclick="addPinDigit('9')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">9</button>
-                <button type="button" onclick="clearPin()" class="py-3 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-sm">Borrar</button>
-                <button type="button" onclick="addPinDigit('0')" class="py-3 rounded-xl bg-slate-800 active:bg-amber-600 text-white font-extrabold text-xl">0</button>
-                <button type="button" id="btn-vincular" onclick="connectToHost(null)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-sm shadow-lg">Vincular</button>
+            <div class="grid grid-cols-5 gap-2">
+                <button type="button" onclick="setQty(1)" class="qty-btn py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-sm" data-q="1">x1</button>
+                <button type="button" onclick="setQty(6)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="6">x6</button>
+                <button type="button" onclick="setQty(12)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="12">x12</button>
+                <button type="button" onclick="setQty(24)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-200 font-extrabold text-sm" data-q="24">x24</button>
+                <input type="number" id="custom-qty" min="0.1" step="0.1" value="1" aria-label="Cantidad personalizada" oninput="setQty(Number(this.value) || 1, true)"
+                    class="px-2 py-2 bg-slate-950 border border-slate-700 rounded-xl text-center text-sm font-extrabold text-emerald-400 outline-none">
             </div>
+        </section>
 
-            <button type="button" id="btn-reconnect-last" onclick="reconnectLast()" class="hidden w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold">
-                Reconectar a última caja (<span id="last-room-label" class="font-mono">----</span>)
-            </button>
-        </div>
-
-        <!-- Multiplicador -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cantidad por disparo</span>
-                <span id="qty-label" class="text-xs font-bold text-emerald-400">x1 unidad</span>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5">
-                <button type="button" onclick="setQty(1)" class="qty-btn py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs" data-qty="1">x1</button>
-                <button type="button" onclick="setQty(6)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="6">x6</button>
-                <button type="button" onclick="setQty(12)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="12">x12</button>
-                <button type="button" onclick="setQty(24)" class="qty-btn py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs" data-qty="24">x24</button>
-                <input type="number" id="custom-qty" min="0.1" step="0.1" value="1" oninput="setQty(this.value, true)"
-                    class="px-2 py-2 bg-slate-950 border border-slate-700 rounded-xl text-center text-xs font-bold text-emerald-400 outline-none">
-            </div>
-        </div>
-
-        <!-- Cámara y Gatillo -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <!-- Visor de cámara y gatillo -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-xl">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-                    <button type="button" id="mode-trigger" onclick="setScanMode('trigger')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white">Gatillo</button>
-                    <button type="button" id="mode-continuous" onclick="setScanMode('continuous')" class="px-3 py-1.5 rounded-lg text-slate-400">Continuo</button>
+                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold">
+                    <button type="button" id="mode-trigger" onclick="setMode('trigger')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white">Con gatillo</button>
+                    <button type="button" id="mode-cont" onclick="setMode('continuous')" class="px-3 py-1.5 rounded-lg text-slate-400">Automático</button>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" id="btn-torch" onclick="toggleTorch()" class="hidden px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">Luz</button>
-                    <button type="button" id="btn-cam" onclick="toggleCamera()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Encender</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="torch-btn" onclick="toggleTorch()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">Linterna</button>
+                    <button type="button" onclick="toggleCamera()" id="cam-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                        Abrir cámara
+                    </button>
                 </div>
             </div>
 
-            <div id="reader-wrapper" class="hidden bg-black rounded-xl overflow-hidden border border-slate-800 relative">
+            <div id="reader-box" class="bg-black rounded-2xl overflow-hidden border border-slate-800 relative min-h-[220px] flex items-center justify-center">
                 <div id="reader" class="w-full"></div>
-                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <div id="laser-line" class="w-4/5 h-0.5 bg-slate-500/60 transition-all"></div>
-                    <span id="aim-badge" class="mt-2 px-2.5 py-0.5 rounded-full bg-slate-950/80 text-[10px] font-semibold text-slate-300 border border-slate-700">Mantén presionado el GATILLO para leer</span>
+                <div id="reader-placeholder" class="text-center p-5 space-y-1">
+                    <p class="text-sm font-bold text-slate-200">Cámara lista para usar</p>
+                    <p class="text-xs text-slate-400">Toca <strong>Abrir cámara</strong> o ingresa el PIN para iniciar.</p>
+                </div>
+                <div id="laser-overlay" class="hidden pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <div id="laser-line" class="w-4/5 h-1 bg-slate-400/60 rounded-full"></div>
+                    <span id="laser-msg" class="mt-2.5 px-3 py-1 rounded-full bg-slate-950/90 text-xs font-bold text-slate-100 border border-slate-700">
+                        Mantén apretado el botón de abajo
+                    </span>
                 </div>
             </div>
 
-            <button type="button" id="btn-trigger"
-                onmousedown="pressTrigger(true)" onmouseup="pressTrigger(false)" onmouseleave="pressTrigger(false)"
-                ontouchstart="pressTrigger(true, event)" ontouchend="pressTrigger(false, event)" ontouchcancel="pressTrigger(false, event)"
-                class="w-full py-5 px-4 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 text-white font-extrabold text-base tracking-wide shadow-xl border border-sky-400/40 flex items-center justify-center gap-2 touch-none">
-                <span id="txt-trigger">MANTENER PARA ESCANEAR</span>
+            <button type="button" id="trigger-btn"
+                onmousedown="setTrigger(true)" onmouseup="setTrigger(false)" onmouseleave="setTrigger(false)"
+                ontouchstart="setTrigger(true, event)" ontouchend="setTrigger(false, event)" ontouchcancel="setTrigger(false, event)"
+                class="w-full py-5 px-4 rounded-2xl bg-gradient-to-b from-sky-500 to-sky-700 active:from-rose-500 active:to-rose-700 text-white font-black text-base tracking-wide shadow-xl flex items-center justify-center touch-none">
+                <span id="trigger-label">MANTÉN APRETADO PARA ESCANEAR</span>
             </button>
+        </section>
 
-            <div class="grid grid-cols-12 gap-2">
-                <label class="col-span-4 py-2.5 px-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span>Foto</span>
-                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhoto(event)">
-                </label>
-                <form onsubmit="handleManualSend(event)" class="col-span-8 flex gap-1.5">
-                    <input type="text" id="manual-barcode" placeholder="Código manual..." autocomplete="off"
-                        class="flex-1 min-w-0 px-3 py-2 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl text-xs font-mono text-white outline-none">
-                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Enviar</button>
-                </form>
+        <!-- Últimos códigos enviados -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold text-slate-300">Últimos códigos enviados al PC</div>
+            <div id="log-list" class="space-y-1.5 text-xs">
+                <div class="text-slate-500 text-center py-2">Aún no has escaneado ningún código.</div>
             </div>
-        </div>
-
-        <!-- Log de envíos -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Últimos disparos</span>
-                <button type="button" onclick="sentLog=[]; renderLog();" class="text-[11px] text-slate-500">Limpiar</button>
-            </div>
-            <div id="sent-log" class="space-y-1.5 text-xs">
-                <div class="text-slate-500 text-center py-3">Apunta a un código y presiona el gatillo.</div>
-            </div>
-        </div>
+        </section>
     </main>
 
     <script>
-        const LAST_ROOM_KEY = 'cajapos_mobile_last_room_v4';
-        const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-        let peer = null, conn = null, mqttClient = null, mqttReady = false, peerTimeout = null, helloTimer = null;
-        let scanner = null, torchOn = false;
-        let gunQty = 1, scanMode = 'trigger', triggerPressed = false;
-        let targetDigits = '', wantsConn = false, retryTimer = null, retryCount = 0;
-        let heartbeat = null, lastPong = 0, sentLog = [], lastCode = '', lastCodeTime = 0;
-        let wakeLock = null, audioCtx = null;
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyDndA6if-atswepI5tu3fgWBFNUhBxASwQ",
+            authDomain: "caja-pos10.firebaseapp.com",
+            databaseURL: "https://caja-pos10-default-rtdb.firebaseio.com",
+            projectId: "caja-pos10",
+            storageBucket: "caja-pos10.firebasestorage.app",
+            messagingSenderId: "236274868186",
+            appId: "1:236274868186:web:2e3245fec2554424a8aae3",
+            measurementId: "G-N90GR5KDY1"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let targetDigits = '', isConnected = false, roomStatusRef = null;
+        let scanner = null, camActive = false, torchOn = false, wakeLock = null;
+        let mode = 'trigger', triggerHeld = false, qty = 1, lastCode = '', lastTime = 0, logs = [];
 
         function $(id) { return document.getElementById(id); }
-        function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-        function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-        function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-        function isInIframe() { try { return window.self !== window.top; } catch (e) { return true; } }
 
-        function beep(type) {
+        function beep(ok = true) {
             try {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) return;
-                if (!audioCtx) audioCtx = new AC();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-                o.connect(g); g.connect(audioCtx.destination);
-                const t = audioCtx.currentTime;
-                if (type === 'cash') { o.type='triangle'; o.frequency.setValueAtTime(880,t); o.frequency.setValueAtTime(1320,t+0.08); g.gain.setValueAtTime(0.12,t); o.start(t); o.stop(t+0.2); }
-                else if (type === 'error') { o.type='sawtooth'; o.frequency.setValueAtTime(240,t); g.gain.setValueAtTime(0.1,t); o.start(t); o.stop(t+0.18); }
-                else { o.type='sine'; o.frequency.setValueAtTime(1050,t); g.gain.setValueAtTime(0.1,t); o.start(t); o.stop(t+0.08); }
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx(), osc = ctx.createOscillator(), g = ctx.createGain();
+                osc.connect(g); g.connect(ctx.destination);
+                osc.frequency.value = ok ? 1050 : 240;
+                g.gain.value = 0.1;
+                osc.start(); osc.stop(ctx.currentTime + (ok ? 0.08 : 0.16));
             } catch (e) {}
         }
 
-        function toast(msg, type = 'info') {
-            const c = $('toast-container'); if (!c) return;
-            const cls = {
-                success: 'bg-slate-900 border-emerald-500/60 text-emerald-200',
-                error: 'bg-slate-900 border-rose-500/60 text-rose-200',
-                warning: 'bg-slate-900 border-amber-500/60 text-amber-200',
-                info: 'bg-slate-900 border-sky-500/60 text-sky-200'
-            };
-            const el = document.createElement('div');
-            el.className = `px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold ${cls[type] || cls.info}`;
-            el.textContent = msg;
-            c.appendChild(el);
-            while (c.children.length > 3) c.removeChild(c.firstChild);
-            setTimeout(() => el.remove(), 3000);
+        async function lockScreen() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    $('wakelock-badge').classList.remove('hidden');
+                    wakeLock.addEventListener('release', () => $('wakelock-badge').classList.add('hidden'));
+                }
+            } catch (e) {}
         }
 
-        function makeScanner(elId) {
-            const cfg = { verbose: false };
+        function togglePinPanel() { $('pin-panel').classList.toggle('hidden'); }
+        function addDigit(d) {
+            const i = $('pin-input');
+            if (i.value.length >= 4) return;
+            i.value += d;
+            if (i.value.length === 4) setTimeout(() => connectRoom(), 150);
+        }
+        function clearDigits() { $('pin-input').value = ''; }
+
+        function setQty(val, custom) {
+            qty = Math.max(0.1, Number(val) || 1);
+            if (!custom) $('custom-qty').value = qty;
+            $('qty-label').textContent = `x${qty}`;
+            document.querySelectorAll('.qty-btn').forEach(b => {
+                const on = !custom && Number(b.dataset.q) === qty;
+                b.className = 'qty-btn py-2.5 rounded-xl font-extrabold text-sm ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200');
+            });
+        }
+
+        function setMode(m) {
+            mode = m;
+            const isTrig = m === 'trigger';
+            $('mode-trigger').className = 'px-3 py-1.5 rounded-lg ' + (isTrig ? 'bg-sky-600 text-white' : 'text-slate-400');
+            $('mode-cont').className = 'px-3 py-1.5 rounded-lg ' + (!isTrig ? 'bg-emerald-600 text-white' : 'text-slate-400');
+            $('trigger-btn').classList.toggle('hidden', !isTrig);
+            triggerHeld = !isTrig;
+            updateLaserVisual();
+        }
+
+        function setTrigger(down, ev) {
+            if (ev && ev.cancelable) ev.preventDefault();
+            if (mode !== 'trigger') return;
+            triggerHeld = down;
+            if (down && navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+            updateLaserVisual();
+        }
+
+        function updateLaserVisual() {
+            const line = $('laser-line'), msg = $('laser-msg'), lbl =$('trigger-label');
+            if (mode === 'continuous') {
+                line.className = 'w-4/5 h-1 bg-emerald-400 rounded-full shadow-[0_0_10px_#34d399]';
+                msg.textContent = 'ESCANEO AUTOMÁTICO ACTIVO';
+            } else if (triggerHeld) {
+                line.className = 'w-4/5 h-1.5 bg-rose-500 rounded-full shadow-[0_0_14px_#f43f5e]';
+                msg.textContent = 'LEYENDO... SUELTA AL CAPTAR';
+                lbl.textContent = 'LEYENDO CÓDIGO...';
+            } else {
+                line.className = 'w-4/5 h-1 bg-slate-400/60 rounded-full';
+                msg.textContent = 'Mantén apretado el botón de abajo';
+                lbl.textContent = 'MANTÉN APRETADO PARA ESCANEAR';
+            }
+        }
+
+        function setConnStatus(state, txt) {
+            const dot = $('conn-dot'), el =$('conn-text');
+            el.textContent = txt;
+            if (state === 'ok') { dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse'; el.className = 'text-xs font-bold text-emerald-400'; }
+            else if (state === 'wait') { dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse'; el.className = 'text-xs font-semibold text-amber-300'; }
+            else { dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500'; el.className = 'text-xs font-semibold text-rose-400'; }
+        }
+
+        function connectRoom(directDigits) {
+            const digits = String(directDigits || $('pin-input').value || '').replace(/\D/g, '');
+            if (digits.length !== 4) {
+                alert('Escribe los 4 números que aparecen en la pantalla del PC.');
+                return;
+            }
+            targetDigits = digits;
+            $('pin-input').value = digits;
+            setConnStatus('wait', `Buscando Caja ${digits}...`);
+
+            if (roomStatusRef) roomStatusRef.off();
+
+            // Verificar si el PC creó la sala en Firebase
+            roomStatusRef = db.ref(`salas/${digits}/activa`);
+            roomStatusRef.on('value', (snap) => {
+                const activa = snap.val();
+                if (activa) {
+                    if (!isConnected) {
+                        isConnected = true;
+                        setConnStatus('ok', `Conectado a Caja ${digits}`);
+                        $('pin-panel').classList.add('hidden');
+                        // Avisar al PC que el celular entró
+                        db.ref(`salas/${digits}/celularConectado`).set(firebase.database.ServerValue.TIMESTAMP);
+                        beep(true);
+                        if (navigator.vibrate) try { navigator.vibrate([80, 50, 80]); } catch (e) {}
+                        if (!camActive) startCamera();
+                    }
+                } else {
+                    isConnected = false;
+                    setConnStatus('err', `Caja ${digits} no está abierta en el PC`);
+                    $('pin-panel').classList.remove('hidden');
+                }
+            }, (err) => {
+                setConnStatus('err', 'Error de permisos en Firebase');
+                console.error(err);
+            });
+        }
+
+        async function toggleCamera() {
+            if (camActive) await stopCamera();
+            else await startCamera();
+        }
+
+        async function startCamera() {
+            if (camActive) return;
+            if (typeof Html5Qrcode === 'undefined') { setTimeout(startCamera, 500); return; }
+            $('reader-placeholder').classList.add('hidden');$('laser-overlay').classList.remove('hidden');
             try {
+                const cfg = { verbose: false };
                 if (window.Html5QrcodeSupportedFormats) {
                     const F = Html5QrcodeSupportedFormats;
                     cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE];
                 }
-                cfg.useBarCodeDetectorIfSupported = true;
-            } catch (e) {}
-            return new Html5Qrcode(elId, cfg);
-        }
-
-        async function requestCameraPermission(autoStart) {
-            const badge = $('perm-badge'), desc = $('perm-desc'), card = $('perm-card');
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                badge.textContent = 'Bloqueado';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 shrink-0';
-                desc.textContent = 'Este entorno no expone la cámara (requiere HTTPS fuera de iframe).';
-                toast('Cámara bloqueada. Usa "Foto" o abre fuera de Google Sites.', 'error');
-                return false;
-            }
-            try {
-                const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-                s.getTracks().forEach(t => t.stop());
-                badge.textContent = 'Autorizada';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 shrink-0';
-                desc.textContent = 'Cámara lista para escanear.';
-                card.classList.replace('border-sky-500/40', 'border-emerald-500/40');
-                $('btn-ask-perm').classList.add('hidden');
-                if (autoStart && !scanner) startCamera();
-                return true;
-            } catch (e) {
-                badge.textContent = 'Sin permiso';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 shrink-0';
-                const inFrame = isInIframe();
-                desc.textContent = inFrame
-                    ? 'Google Sites bloquea la cámara dentro del embed. Abre en pestaña nueva o usa "Foto".'
-                    : 'Permiso denegado. Actívalo en el candado de la barra de direcciones > Cámara.';
-                toast(desc.textContent, 'error');
-                return false;
-            }
-        }
-
-        async function toggleCamera() {
-            if (scanner) await stopCamera();
-            else await startCamera();
-        }
-
-        async function stopCamera() {
-            const inst = scanner; scanner = null; torchOn = false;
-            if (inst) { try { await inst.stop(); } catch (e) {} try { inst.clear(); } catch (e) {} }
-            $('reader-wrapper').classList.add('hidden');
-            $('btn-torch').classList.add('hidden');
-            $('btn-cam').textContent = 'Encender';
-        }
-
-        async function startCamera() {
-            if (scanner) return;
-            if (typeof Html5Qrcode === 'undefined') { setTimeout(startCamera, 1000); return; }
-            $('reader-wrapper').classList.remove('hidden');
-            $('btn-cam').textContent = 'Apagar';
-            try {
-                const s = makeScanner('reader');
-                scanner = s;
-                await s.start(
+                scanner = new Html5Qrcode('reader', cfg);
+                camActive = true;
+                $('cam-btn').textContent = 'Cerrar cámara';
+                await scanner.start(
                     { facingMode: 'environment' },
                     { fps: 15, qrbox: { width: 260, height: 140 } },
-                    (txt) => { if (scanMode === 'continuous' || triggerPressed) sendScan(txt, false); },
+                    (code) => {
+                        if (mode === 'continuous' || triggerHeld) sendCode(code);
+                    },
                     () => {}
                 );
                 const v = document.querySelector('#reader video');
                 if (v) { v.setAttribute('playsinline', 'true'); v.setAttribute('muted', 'true'); }
-                $('perm-badge').textContent = 'Activa';
-                $('perm-badge').className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 shrink-0';
-                $('btn-ask-perm').classList.add('hidden');
                 try {
-                    const caps = s.getRunningTrackCameraCapabilities();
-                    if (caps && caps.torchFeature && caps.torchFeature().isSupported()) $('btn-torch').classList.remove('hidden');
+                    const caps = scanner.getRunningTrackCameraCapabilities();
+                    if (caps && caps.torchFeature && caps.torchFeature().isSupported()) $('torch-btn').classList.remove('hidden');
                 } catch (e) {}
             } catch (err) {
-                await stopCamera();
-                requestCameraPermission(false);
+                camActive = false;
+                $('cam-btn').textContent = 'Abrir cámara';
+                $('laser-overlay').classList.add('hidden');$('reader-placeholder').classList.remove('hidden');
+                alert('No se pudo abrir la cámara. Revisa los permisos del navegador.');
+            }
+        }
+
+        async function stopCamera() {
+            camActive = false;
+            torchOn = false;
+            $('torch-btn').classList.add('hidden');$('cam-btn').textContent = 'Abrir cámara';
+            $('laser-overlay').classList.add('hidden');$('reader-placeholder').classList.remove('hidden');
+            if (scanner) {
+                try { await scanner.stop(); } catch (e) {}
+                try { scanner.clear(); } catch (e) {}
+                scanner = null;
             }
         }
 
@@ -313,351 +331,88 @@
             try {
                 torchOn = !torchOn;
                 await scanner.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
-                $('btn-torch').textContent = torchOn ? 'Apagar luz' : 'Luz';
-            } catch (e) { toast('Flash no disponible en este navegador.', 'info'); }
-        }
-
-        async function handlePhoto(ev) {
-            const f = ev.target.files[0]; ev.target.value = '';
-            if (!f || typeof Html5Qrcode === 'undefined') return;
-            toast('Leyendo foto...', 'info');
-            try {
-                const s = makeScanner('hidden-file-scanner');
-                const txt = await s.scanFile(f, false);
-                try { s.clear(); } catch (e) {}
-                sendScan(txt, true);
-            } catch (e) { beep('error'); toast('No se detectó código en la foto.', 'error'); }
-        }
-
-        function handleManualSend(ev) {
-            ev.preventDefault();
-            const i = $('manual-barcode'), v = i.value.trim();
-            if (!v) return;
-            sendScan(v, true);
-            i.value = '';
-        }
-
-        function setQty(q, custom) {
-            gunQty = Math.max(0.1, Number(q) || 1);
-            if (!custom) $('custom-qty').value = gunQty;
-            $('qty-label').textContent = `x${gunQty} ${gunQty === 1 ? 'unidad' : 'unidades'}`;
-            document.querySelectorAll('.qty-btn').forEach(b => {
-                const on = !custom && Number(b.dataset.qty) === gunQty;
-                b.className = 'qty-btn py-2.5 rounded-xl font-bold text-xs ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300');
-            });
-        }
-
-        function setScanMode(m) {
-            scanMode = m;
-            if (m === 'trigger') {
-                $('mode-trigger').className = 'px-3 py-1.5 rounded-lg bg-sky-600 text-white';
-                $('mode-continuous').className = 'px-3 py-1.5 rounded-lg text-slate-400';
-                $('btn-trigger').classList.remove('hidden');
-                triggerPressed = false;
-                $('aim-badge').textContent = 'Mantén presionado el GATILLO para leer';
-                $('laser-line').className = 'w-4/5 h-0.5 bg-slate-500/60 transition-all';
-            } else {
-                $('mode-continuous').className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white';
-                $('mode-trigger').className = 'px-3 py-1.5 rounded-lg text-slate-400';
-                $('btn-trigger').classList.add('hidden');
-                triggerPressed = true;
-                $('aim-badge').textContent = 'LECTURA CONTINUA ACTIVA';
-                $('laser-line').className = 'w-4/5 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399] transition-all';
-            }
-        }
-
-        function pressTrigger(on, ev) {
-            if (ev && ev.cancelable) ev.preventDefault();
-            if (scanMode !== 'trigger') return;
-            triggerPressed = on;
-            if (on) {
-                try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
-                $('laser-line').className = 'w-4/5 h-1 bg-rose-500 shadow-[0_0_14px_#f43f5e] transition-all';
-                $('aim-badge').textContent = 'APUNTANDO... LÁSER ACTIVO';
-                $('txt-trigger').textContent = 'ESCANEANDO... (SUELTA AL LEER)';
-            } else {
-                $('laser-line').className = 'w-4/5 h-0.5 bg-slate-500/60 transition-all';
-                $('aim-badge').textContent = 'Mantén presionado el GATILLO para leer';
-                $('txt-trigger').textContent = 'MANTENER PARA ESCANEAR';
-            }
-        }
-
-        function toggleConnectCard() { $('connect-card').classList.toggle('hidden'); }
-        function addPinDigit(d) {
-            const i = $('room-input'), cur = i.value.replace(/\D/g, '');
-            if (cur.length >= 4) return;
-            i.value = cur + d;
-            if (i.value.length === 4) setTimeout(() => connectToHost(null), 150);
-        }
-        function clearPin() { $('room-input').value = ''; }
-        function reconnectLast() { const r = storeGet(LAST_ROOM_KEY); if (r) connectToHost(null, r); }
-
-        function setConnUI(state, text) {
-            const d = $('conn-dot'), s = $('conn-status');
-            const cardStatus = $('connect-card-status');
-            const btnVincular = $('btn-vincular');
-            if (state === 'connected') {
-                d.className='w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-                s.className='text-[11px] text-emerald-400 font-semibold truncate';
-                if (cardStatus) {
-                    cardStatus.textContent = text;
-                    cardStatus.className = 'text-center text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300';
-                }
-                if (btnVincular) btnVincular.textContent = 'Vincular';
-            } else if (state === 'connecting') {
-                d.className='w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                s.className='text-[11px] text-amber-300 truncate';
-                if (cardStatus) {
-                    cardStatus.textContent = text;
-                    cardStatus.className = 'text-center text-xs font-semibold px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300';
-                }
-                if (btnVincular) btnVincular.textContent = '...';
-            } else {
-                d.className='w-2 h-2 rounded-full bg-rose-500';
-                s.className='text-[11px] text-rose-400 truncate';
-                if (cardStatus) {
-                    cardStatus.textContent = text;
-                    cardStatus.className = 'text-center text-xs font-semibold px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300';
-                }
-                if (btnVincular) btnVincular.textContent = 'Vincular';
-            }
-            s.textContent = text;
-        }
-
-        function scheduleReconnect(delay) {
-            if (!wantsConn || !targetDigits) return;
-            clearTimeout(retryTimer);
-            retryCount++;
-            if (retryCount > 12) {
-                setConnUI('error', 'Sin respuesta. Revisa el código.');
-                $('connect-card').classList.remove('hidden');
-                return;
-            }
-            const wait = delay !== undefined ? delay : Math.min(8000, 1000 * retryCount);
-            setConnUI('connecting', `Reconectando (${retryCount})...`);
-            retryTimer = setTimeout(() => connectToHost(null, targetDigits, true), wait);
-        }
-
-        function handleIncomingMsg(m) {
-            if (!m) return;
-            if (m.type === 'PONG' || m.type === 'WELCOME') {
-                lastPong = Date.now();
-                if (!mqttReady) {
-                    mqttReady = true;
-                    onLinkReady(targetDigits);
-                }
-                return;
-            }
-            if (m.type === 'ACK') {
-                lastPong = Date.now();
-                const item = sentLog.find(x => x.msgId === m.msgId);
-                if (item) { item.acked = true; item.ok = m.ok !== false; renderLog(); }
-                if (m.ok === false) beep('error');
-            }
-        }
-
-        function onLinkReady(digits) {
-            retryCount = 0; lastPong = Date.now();
-            storeSet(LAST_ROOM_KEY, digits);
-            setConnUI('connected', `Vinculado a Caja (${digits})`);
-            $('connect-card').classList.add('hidden');
-            beep('cash');
-            try { if (navigator.vibrate) navigator.vibrate([80,50,80]); } catch (e) {}
-            toast(`Vinculado a Caja ${digits}`, 'success');
-        }
-
-        function connectMqtt(digits, brokerIdx) {
-            if (typeof mqtt === 'undefined') return;
-            const idx = brokerIdx || 0;
-            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
-            try {
-                clearInterval(helloTimer);
-                if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
-                mqttReady = false;
-                const toHost = `cajapos/v2/${digits}/to-host`;
-                const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(brokerUrl, {
-                    clientId: 'cajapos-gun-' + digits + '-' + Math.random().toString(36).slice(2, 7),
-                    clean: true,
-                    reconnectPeriod: 3000,
-                    connectTimeout: 6000
-                });
-                mqttClient = client;
-                const fallbackTimer = setTimeout(() => {
-                    if (!client.connected && mqttClient === client && idx + 1 < MQTT_BROKERS.length) {
-                        connectMqtt(digits, idx + 1);
-                    }
-                }, 4500);
-                client.on('connect', () => {
-                    clearTimeout(fallbackTimer);
-                    client.subscribe(toMobile, { qos: 1 }, () => {
-                        const sendHello = () => {
-                            if (!wantsConn || mqttReady) { clearInterval(helloTimer); return; }
-                            try { if (client.connected) client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
-                        };
-                        sendHello();
-                        clearInterval(helloTimer);
-                        helloTimer = setInterval(sendHello, 2500);
-                    });
-                });
-                client.on('message', (topic, message) => {
-                    if (topic !== toMobile) return;
-                    try { handleIncomingMsg(JSON.parse(message.toString())); } catch (e) {}
-                });
-                client.on('offline', () => { mqttReady = false; });
-                client.on('error', () => { mqttReady = false; });
+                $('torch-btn').textContent = torchOn ? 'Apagar luz' : 'Linterna';
             } catch (e) {}
         }
 
-        function connectToHost(ev, direct, isRetry) {
-            if (ev) ev.preventDefault();
-            if (typeof Peer === 'undefined' && typeof mqtt === 'undefined') { setTimeout(() => connectToHost(null, direct), 1000); return; }
-            const raw = direct || $('room-input').value;
-            const digits = String(raw).replace(/\D/g, '');
-            if (digits.length !== 4) { toast('Ingresa los 4 dígitos del notebook.', 'warning'); return; }
-            if (!isRetry) retryCount = 0;
-            targetDigits = digits; wantsConn = true;
-            $('room-input').value = digits;
-            const peerId = 'cajapos-pro-CAJA' + digits;
-
-            clearInterval(heartbeat);
-            clearTimeout(peerTimeout);
-            if (!isRetry || !mqttClient || !mqttClient.connected) connectMqtt(digits);
-
-            if (typeof Peer === 'undefined') {
-                setConnUI('connecting', `Conectando a ${digits}...`);
-                return;
-            }
-
-            if (peer) { try { peer.destroy(); } catch (e) {} }
-            conn = null;
-            if (!mqttReady) setConnUI('connecting', `Conectando a ${digits}...`);
-
-            peer = new Peer({
-                debug: 0,
-                config: {
-                    iceServers: [
-                        { urls: 'stun:stun.l.google.com:19302' },
-                        { urls: 'stun:stun1.l.google.com:19302' }
-                    ]
-                }
-            });
-            peer.on('open', () => {
-                const c = peer.connect(peerId, { serialization: 'json' });
-                conn = c;
-                peerTimeout = setTimeout(() => {
-                    if (!c.open && !mqttReady && wantsConn) {
-                        try { c.close(); } catch (e) {}
-                        scheduleReconnect(500);
-                    }
-                }, 6000);
-                c.on('open', () => {
-                    clearTimeout(peerTimeout);
-                    onLinkReady(digits);
-                    heartbeat = setInterval(() => {
-                        try { if (c.open) c.send({ type: 'PING' }); } catch (e) {}
-                        try { if (mqttClient && mqttClient.connected) mqttClient.publish(`cajapos/v2/${digits}/to-host`, JSON.stringify({ type: 'PING' })); } catch (e) {}
-                        if (Date.now() - lastPong > 18000 && wantsConn && !mqttReady) {
-                            clearInterval(heartbeat); try { c.close(); } catch (e) {}
-                            setConnUI('error', 'Conexión perdida'); scheduleReconnect(500);
-                        }
-                    }, 5000);
-                });
-                c.on('data', handleIncomingMsg);
-                const gone = () => {
-                    clearTimeout(peerTimeout);
-                    if (conn === c) conn = null;
-                    if (wantsConn && !mqttReady) {
-                        clearInterval(heartbeat);
-                        setConnUI('error', 'Desconectado');
-                        scheduleReconnect();
-                    }
-                };
-                c.on('close', gone); c.on('error', gone);
-            });
-            peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
-            peer.on('error', (err) => {
-                clearTimeout(peerTimeout);
-                if (err && err.type === 'peer-unavailable' && retryCount >= 3 && !mqttReady) {
-                    clearInterval(heartbeat);
-                    setConnUI('error', `No existe la sala ${digits}`);
-                    $('connect-card').classList.remove('hidden');
-                    toast('Verifica el código en el notebook.', 'error');
-                    wantsConn = false; return;
-                }
-                if (!mqttReady) scheduleReconnect();
-            });
-        }
-
-        function sendScan(raw, bypass) {
-            const barcode = String(raw).trim(); if (!barcode) return;
+        function sendCode(code) {
+            const clean = String(code || '').trim();
+            if (!clean) return;
             const now = Date.now();
-            if (!bypass && barcode === lastCode && (now - lastCodeTime) < 1400) return;
-            lastCode = barcode; lastCodeTime = now;
-            const hasPeer = !!(conn && conn.open);
-            const hasMqtt = !!(mqttClient && mqttClient.connected);
-            if (!hasPeer && !hasMqtt) {
-                beep('error'); toast('Sin conexión al Notebook.', 'warning');
-                if (wantsConn) scheduleReconnect(200);
+            if (clean === lastCode && now - lastTime < 1400) return;
+            lastCode = clean; lastTime = now;
+
+            if (!isConnected || !targetDigits) {
+                beep(false);
+                setConnStatus('err', 'Sin enlace al PC · Revisa el PIN');
+                $('pin-panel').classList.remove('hidden');
                 return;
             }
-            const msgId = 'M-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-            const payload = { type: 'SCAN', msgId, barcode, qty: gunQty };
-            let sent = false;
-            if (hasPeer) { try { conn.send(payload); sent = true; } catch (e) {} }
-            if (hasMqtt && targetDigits) { try { mqttClient.publish(`cajapos/v2/${targetDigits}/to-host`, JSON.stringify(payload), { qos: 1 }); sent = true; } catch (e) {} }
-            if (!sent) { toast('Error al enviar.', 'error'); return; }
-            beep('success');
-            try { if (navigator.vibrate) navigator.vibrate(110); } catch (e) {}
-            if (scanMode === 'trigger') pressTrigger(false);
-            sentLog.unshift({ msgId, barcode, qty: gunQty, acked: false, ok: true, time: new Date().toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) });
-            if (sentLog.length > 6) sentLog.length = 6;
-            renderLog();
+
+            // Enviar lectura directamente a Firebase
+            const lecturaRef = db.ref(`salas/${targetDigits}/lecturas`).push();
+            const msgId = lecturaRef.key;
+            const logItem = {
+                msgId,
+                barcode: clean,
+                qty,
+                acked: false,
+                ok: true,
+                time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            };
+
+            logs.unshift(logItem);
+            if (logs.length > 6) logs.length = 6;
+            renderLogs();
+
+            lecturaRef.set({
+                barcode: clean,
+                qty: qty,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => {
+                // Escuchar respuesta del PC (cuando el PC borra o confirma la lectura)
+                const ackRef = db.ref(`salas/${targetDigits}/confirmaciones/${msgId}`);
+                ackRef.on('value', (snap) => {
+                    const res = snap.val();
+                    if (res !== null) {
+                        logItem.acked = true;
+                        logItem.ok = res.ok !== false;
+                        renderLogs();
+                        ackRef.off();
+                        ackRef.remove();
+                    }
+                });
+            }).catch(() => {
+                beep(false);
+                setConnStatus('err', 'Error al enviar a Firebase');
+            });
+
+            beep(true);
+            if (navigator.vibrate) try { navigator.vibrate(100); } catch (e) {}
+            if (mode === 'trigger') setTrigger(false);
         }
 
-        function renderLog() {
-            const c = $('sent-log');
-            if (sentLog.length === 0) { c.innerHTML = '<div class="text-slate-500 text-center py-3">Apunta a un código y presiona el gatillo.</div>'; return; }
-            c.innerHTML = sentLog.map(i => {
-                const badge = !i.acked ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px]">Enviando...</span>'
-                    : i.ok ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">✓ Recibido en PC</span>'
-                    : '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-semibold">⚠ No existe</span>';
-                return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-bold text-[11px]">x${i.qty}</span>
-                        <span class="font-mono font-bold text-white truncate">${esc(i.barcode)}</span>
-                        <span class="text-slate-500 text-[10px]">${esc(i.time)}</span>
-                    </div>${badge}</div>`;
+        function renderLogs() {
+            $('log-list').innerHTML = logs.map(x => {
+                const st = !x.acked
+                    ? '<span class="text-amber-300 font-semibold text-[11px]">Enviando...</span>'
+                    : (x.ok ? '<span class="text-emerald-400 font-bold text-[11px]">✓ Recibido en PC</span>' : '<span class="text-rose-400 font-bold text-[11px]">⚠ Nuevo en PC</span>');
+                return `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+                    <span class="font-mono font-bold text-white"><span class="text-sky-400 mr-1.5">x${x.qty}</span>${x.barcode}</span>
+                    <span>${st} <span class="text-slate-500 text-[10px] ml-1">${x.time}</span></span>
+                </div>`;
             }).join('');
         }
 
-        async function askWakeLock() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                askWakeLock();
-                if (wantsConn && (!conn || !conn.open)) scheduleReconnect(300);
+        document.addEventListener('DOMContentLoaded', () => {
+            lockScreen();
+            const p = new URLSearchParams(location.search).get('pistola') || (location.hash.match(/pistola=(\d{4})/) || [])[1];
+            if (p && /^\d{4}$/.test(p)) {$('pin-input').value = p;
+                connectRoom(p);
             }
         });
-
-        document.addEventListener('DOMContentLoaded', () => {
-            askWakeLock();
-            if (isInIframe()) {
-                $('iframe-warning').classList.remove('hidden');
-                $('open-tab-link').href = window.location.href;
-            }
-            const last = storeGet(LAST_ROOM_KEY);
-            if (last && /^\d{4}$/.test(last)) {
-                $('btn-reconnect-last').classList.remove('hidden');
-                $('last-room-label').textContent = last;
-            }
-            const m = (window.location.search + window.location.hash).match(/[?&#](?:pistola|remote)=([A-Za-z0-9-]+)/i);
-            if (m && m[1]) {
-                const digits = m[1].replace(/\D/g, '').slice(0, 4);
-                if (digits.length === 4) {
-                    connectToHost(null, digits);
-                    requestCameraPermission(true);
-                }
-            }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') lockScreen();
         });
     </script>
 </body>
