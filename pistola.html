@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script defer src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
     <style>
         #reader video {
             border-radius: 1rem !important;
@@ -178,7 +179,9 @@
 
     <script>
         const LAST_ROOM_KEY = 'cajapos_mobile_last_room_v4';
-        let peer = null, conn = null, scanner = null, torchOn = false;
+        const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+        let peer = null, conn = null, mqttClient = null, mqttReady = false, peerTimeout = null;
+        let scanner = null, torchOn = false;
         let gunQty = 1, scanMode = 'trigger', triggerPressed = false;
         let targetDigits = '', wantsConn = false, retryTimer = null, retryCount = 0;
         let heartbeat = null, lastPong = 0, sentLog = [], lastCode = '', lastCodeTime = 0;
@@ -412,9 +415,65 @@
             retryTimer = setTimeout(() => connectToHost(null, targetDigits, true), wait);
         }
 
+        function handleIncomingMsg(m) {
+            if (!m) return;
+            if (m.type === 'PONG' || m.type === 'WELCOME') {
+                lastPong = Date.now();
+                if (!mqttReady) {
+                    mqttReady = true;
+                    onLinkReady(targetDigits);
+                }
+                return;
+            }
+            if (m.type === 'ACK') {
+                lastPong = Date.now();
+                const item = sentLog.find(x => x.msgId === m.msgId);
+                if (item) { item.acked = true; item.ok = m.ok !== false; renderLog(); }
+                if (m.ok === false) beep('error');
+            }
+        }
+
+        function onLinkReady(digits) {
+            retryCount = 0; lastPong = Date.now();
+            storeSet(LAST_ROOM_KEY, digits);
+            setConnUI('connected', `Vinculado a Caja (${digits})`);
+            $('connect-card').classList.add('hidden');
+            beep('cash');
+            try { if (navigator.vibrate) navigator.vibrate([80,50,80]); } catch (e) {}
+            toast(`Vinculado a Caja ${digits}`, 'success');
+        }
+
+        function connectMqtt(digits) {
+            if (typeof mqtt === 'undefined') return;
+            try {
+                if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
+                mqttReady = false;
+                const toHost = `cajapos/v2/${digits}/to-host`;
+                const toMobile = `cajapos/v2/${digits}/to-mobile`;
+                const client = mqtt.connect(MQTT_BROKER_URL, {
+                    clientId: 'cajapos-gun-' + digits + '-' + Math.random().toString(36).slice(2, 7),
+                    clean: true,
+                    reconnectPeriod: 3000,
+                    connectTimeout: 8000
+                });
+                mqttClient = client;
+                client.on('connect', () => {
+                    client.subscribe(toMobile, { qos: 1 }, () => {
+                        try { client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                    });
+                });
+                client.on('message', (topic, message) => {
+                    if (topic !== toMobile) return;
+                    try { handleIncomingMsg(JSON.parse(message.toString())); } catch (e) {}
+                });
+                client.on('offline', () => { mqttReady = false; });
+                client.on('error', () => { mqttReady = false; });
+            } catch (e) {}
+        }
+
         function connectToHost(ev, direct, isRetry) {
             if (ev) ev.preventDefault();
-            if (typeof Peer === 'undefined') { setTimeout(() => connectToHost(null, direct), 1000); return; }
+            if (typeof Peer === 'undefined' && typeof mqtt === 'undefined') { setTimeout(() => connectToHost(null, direct), 1000); return; }
             const raw = direct || $('room-input').value;
             const digits = String(raw).replace(/\D/g, '');
             if (digits.length !== 4) { toast('Ingresa los 4 dígitos del notebook.', 'warning'); return; }
@@ -424,9 +483,17 @@
             const peerId = 'cajapos-pro-CAJA' + digits;
 
             clearInterval(heartbeat);
+            clearTimeout(peerTimeout);
+            if (!isRetry || !mqttClient || !mqttClient.connected) connectMqtt(digits);
+
+            if (typeof Peer === 'undefined') {
+                setConnUI('connecting', `Conectando a ${digits}...`);
+                return;
+            }
+
             if (peer) { try { peer.destroy(); } catch (e) {} }
             conn = null;
-            setConnUI('connecting', `Conectando a ${digits}...`);
+            if (!mqttReady) setConnUI('connecting', `Conectando a ${digits}...`);
 
             peer = new Peer({
                 debug: 0,
@@ -438,51 +505,49 @@
                 }
             });
             peer.on('open', () => {
-                const c = peer.connect(peerId, { reliable: true });
+                const c = peer.connect(peerId, { serialization: 'json' });
                 conn = c;
+                peerTimeout = setTimeout(() => {
+                    if (!c.open && !mqttReady && wantsConn) {
+                        try { c.close(); } catch (e) {}
+                        scheduleReconnect(500);
+                    }
+                }, 6000);
                 c.on('open', () => {
-                    retryCount = 0; lastPong = Date.now();
-                    storeSet(LAST_ROOM_KEY, digits);
-                    setConnUI('connected', `Vinculado a Caja (${digits})`);
-                    $('connect-card').classList.add('hidden');
-                    beep('cash');
-                    try { if (navigator.vibrate) navigator.vibrate([80,50,80]); } catch (e) {}
-                    toast(`Vinculado a Caja ${digits}`, 'success');
+                    clearTimeout(peerTimeout);
+                    onLinkReady(digits);
                     heartbeat = setInterval(() => {
                         try { if (c.open) c.send({ type: 'PING' }); } catch (e) {}
-                        if (Date.now() - lastPong > 16000 && wantsConn) {
+                        try { if (mqttClient && mqttClient.connected) mqttClient.publish(`cajapos/v2/${digits}/to-host`, JSON.stringify({ type: 'PING' })); } catch (e) {}
+                        if (Date.now() - lastPong > 18000 && wantsConn && !mqttReady) {
                             clearInterval(heartbeat); try { c.close(); } catch (e) {}
                             setConnUI('error', 'Conexión perdida'); scheduleReconnect(500);
                         }
                     }, 5000);
                 });
-                c.on('data', (m) => {
-                    if (!m) return;
-                    if (m.type === 'PONG') { lastPong = Date.now(); return; }
-                    if (m.type === 'ACK') {
-                        lastPong = Date.now();
-                        const item = sentLog.find(x => x.msgId === m.msgId);
-                        if (item) { item.acked = true; item.ok = m.ok !== false; renderLog(); }
-                        if (m.ok === false) beep('error');
-                    }
-                });
+                c.on('data', handleIncomingMsg);
                 const gone = () => {
-                    clearInterval(heartbeat);
+                    clearTimeout(peerTimeout);
                     if (conn === c) conn = null;
-                    if (wantsConn) { setConnUI('error', 'Desconectado'); scheduleReconnect(); }
+                    if (wantsConn && !mqttReady) {
+                        clearInterval(heartbeat);
+                        setConnUI('error', 'Desconectado');
+                        scheduleReconnect();
+                    }
                 };
                 c.on('close', gone); c.on('error', gone);
             });
             peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
             peer.on('error', (err) => {
-                clearInterval(heartbeat);
-                if (err && err.type === 'peer-unavailable' && retryCount >= 3) {
+                clearTimeout(peerTimeout);
+                if (err && err.type === 'peer-unavailable' && retryCount >= 3 && !mqttReady) {
+                    clearInterval(heartbeat);
                     setConnUI('error', `No existe la sala ${digits}`);
                     $('connect-card').classList.remove('hidden');
                     toast('Verifica el código en el notebook.', 'error');
                     wantsConn = false; return;
                 }
-                scheduleReconnect();
+                if (!mqttReady) scheduleReconnect();
             });
         }
 
@@ -491,14 +556,19 @@
             const now = Date.now();
             if (!bypass && barcode === lastCode && (now - lastCodeTime) < 1400) return;
             lastCode = barcode; lastCodeTime = now;
-            if (!conn || !conn.open) {
+            const hasPeer = !!(conn && conn.open);
+            const hasMqtt = !!(mqttClient && mqttClient.connected);
+            if (!hasPeer && !hasMqtt) {
                 beep('error'); toast('Sin conexión al Notebook.', 'warning');
                 if (wantsConn) scheduleReconnect(200);
                 return;
             }
             const msgId = 'M-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-            try { conn.send({ type: 'SCAN', msgId, barcode, qty: gunQty }); }
-            catch (e) { toast('Error al enviar.', 'error'); return; }
+            const payload = { type: 'SCAN', msgId, barcode, qty: gunQty };
+            let sent = false;
+            if (hasPeer) { try { conn.send(payload); sent = true; } catch (e) {} }
+            if (hasMqtt && targetDigits) { try { mqttClient.publish(`cajapos/v2/${targetDigits}/to-host`, JSON.stringify(payload), { qos: 1 }); sent = true; } catch (e) {} }
+            if (!sent) { toast('Error al enviar.', 'error'); return; }
             beep('success');
             try { if (navigator.vibrate) navigator.vibrate(110); } catch (e) {}
             if (scanMode === 'trigger') pressTrigger(false);
