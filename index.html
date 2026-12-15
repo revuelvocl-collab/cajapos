@@ -27,7 +27,7 @@
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script defer src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <script defer src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
@@ -1092,7 +1092,8 @@
         let hostRetryCount = 0;
         const processedRemoteMsgIds = new Set();
 
-        const MQTT_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+        const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+        let mobileHelloTimer = null;
 
         let mobilePeer = null;
         let mobileConnection = null;
@@ -2849,29 +2850,37 @@
             updateHostQRCode();
         }
 
-        function initHostMqttRoom(digits) {
+        function initHostMqttRoom(digits, brokerIdx) {
             if (typeof mqtt === 'undefined') {
                 setTimeout(() => {
-                    if (hostRoomCode.replace(/^CAJA-/i, '') === digits && !hostMqtt) initHostMqttRoom(digits);
+                    if (hostRoomCode.replace(/^CAJA-/i, '') === digits && !hostMqtt) initHostMqttRoom(digits, 0);
                 }, 1200);
                 return;
             }
+            const idx = brokerIdx || 0;
+            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
             try {
                 if (hostMqtt) { try { hostMqtt.end(true); } catch (e) {} hostMqtt = null; }
                 hostMqttConnected = false;
                 const toHost = `cajapos/v2/${digits}/to-host`;
                 const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(MQTT_BROKER_URL, {
+                const client = mqtt.connect(brokerUrl, {
                     clientId: 'cajapos-pc-' + digits + '-' + Math.random().toString(36).slice(2, 7),
                     clean: true,
                     reconnectPeriod: 3000,
-                    connectTimeout: 8000
+                    connectTimeout: 6000
                 });
                 hostMqtt = client;
+                const fallbackTimer = setTimeout(() => {
+                    if (!hostMqttConnected && hostMqtt === client && idx + 1 < MQTT_BROKERS.length) {
+                        initHostMqttRoom(digits, idx + 1);
+                    }
+                }, 4500);
                 client.on('connect', () => {
+                    clearTimeout(fallbackTimer);
                     hostMqttConnected = true;
                     client.subscribe(toHost, { qos: 1 });
-                    if (!hostPeer || hostPeer.disconnected || hostPeer.destroyed) {
+                    if (!(hostConnection && hostConnection.open) && !hostRemoteViaMqtt) {
                         updateHostConnectionUI('waiting', `Esperando celular (PIN ${digits})...`);
                     }
                 });
@@ -3277,23 +3286,38 @@
             if (!mobileScannerInstance) startMobileCamera();
         }
 
-        function connectMobileMqtt(digits) {
+        function connectMobileMqtt(digits, brokerIdx) {
             if (typeof mqtt === 'undefined') return;
+            const idx = brokerIdx || 0;
+            const brokerUrl = MQTT_BROKERS[idx % MQTT_BROKERS.length];
             try {
+                clearInterval(mobileHelloTimer);
                 if (mobileMqtt) { try { mobileMqtt.end(true); } catch (e) {} mobileMqtt = null; }
                 mobileMqttReady = false;
                 const toHost = `cajapos/v2/${digits}/to-host`;
                 const toMobile = `cajapos/v2/${digits}/to-mobile`;
-                const client = mqtt.connect(MQTT_BROKER_URL, {
+                const client = mqtt.connect(brokerUrl, {
                     clientId: 'cajapos-mob-' + digits + '-' + Math.random().toString(36).slice(2, 7),
                     clean: true,
                     reconnectPeriod: 3000,
-                    connectTimeout: 8000
+                    connectTimeout: 6000
                 });
                 mobileMqtt = client;
+                const fallbackTimer = setTimeout(() => {
+                    if (!client.connected && mobileMqtt === client && idx + 1 < MQTT_BROKERS.length) {
+                        connectMobileMqtt(digits, idx + 1);
+                    }
+                }, 4500);
                 client.on('connect', () => {
+                    clearTimeout(fallbackTimer);
                     client.subscribe(toMobile, { qos: 1 }, () => {
-                        try { client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                        const sendHello = () => {
+                            if (!mobileWantsConnection || mobileMqttReady) { clearInterval(mobileHelloTimer); return; }
+                            try { if (client.connected) client.publish(toHost, JSON.stringify({ type: 'HELLO' })); } catch (e) {}
+                        };
+                        sendHello();
+                        clearInterval(mobileHelloTimer);
+                        mobileHelloTimer = setInterval(sendHello, 2500);
                     });
                 });
                 client.on('message', (topic, message) => {
