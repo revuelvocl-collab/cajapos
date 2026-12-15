@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CajaPOS | Punto de Venta e Inventario</title>
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -22,7 +22,7 @@
 
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <!-- Firebase SDK (App + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -33,6 +33,17 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
+        @keyframes softFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .view-animate {
+            animation: softFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .view-animate { animation: none !important; }
+            * { transition-duration: 0.01ms !important; }
+        }
         #pos-reader video, #inv-reader video, #burst-reader video {
             border-radius: 0.75rem !important;
             object-fit: cover !important;
@@ -49,7 +60,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200 antialiased">
 
     <!-- Contenedor invisible para decodificar fotos de códigos de barras -->
     <div id="hidden-file-scanner" class="hidden"></div>
@@ -59,14 +70,14 @@
 
     <!-- Modal de Confirmación -->
     <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Confirmar</h3>
             <p id="confirm-message" class="text-slate-300 text-sm mb-6 leading-relaxed">¿Estás seguro?</p>
             <div class="flex justify-end gap-3">
                 <button type="button" id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">
                     Cancelar
                 </button>
-                <button type="button" id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition shadow-lg">
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition active:scale-[0.98] shadow-lg">
                     Continuar
                 </button>
             </div>
@@ -75,15 +86,15 @@
 
     <!-- Modal: Producto Pesable / Granel -->
     <div id="weigh-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between border-b border-slate-800 pb-3">
                 <div>
                     <span class="text-xs text-amber-400 font-semibold">Venta por peso</span>
                     <h3 id="weigh-prod-name" class="text-lg font-bold text-white mt-0.5">Producto</h3>
                     <p id="weigh-prod-price-label" class="text-xs text-slate-400">$0 / kg</p>
                 </div>
-                <button type="button" onclick="closeModal('weigh-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <button type="button" onclick="closeModal('weigh-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
@@ -91,30 +102,30 @@
                 <div>
                     <label for="weigh-grams-input" class="block text-xs font-semibold text-slate-300 mb-1">Gramos (g)</label>
                     <input type="number" id="weigh-grams-input" min="1" step="1" placeholder="Ej. 250" oninput="syncWeighFromGrams()"
-                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-base font-bold text-white outline-none">
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-base font-bold text-white outline-none transition">
                 </div>
                 <div>
                     <label for="weigh-clp-input" class="block text-xs font-semibold text-slate-300 mb-1">O monto ($)</label>
                     <input type="number" id="weigh-clp-input" min="1" step="10" placeholder="Ej. 1500" oninput="syncWeighFromClp()"
-                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl text-base font-bold text-emerald-400 outline-none">
+                        class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl text-base font-bold text-emerald-400 outline-none transition">
                 </div>
             </div>
 
             <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="setQuickGrams(100)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">100g</button>
-                <button type="button" onclick="setQuickGrams(250)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">250g</button>
-                <button type="button" onclick="setQuickGrams(500)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">500g</button>
-                <button type="button" onclick="setQuickGrams(1000)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">1 kg</button>
+                <button type="button" onclick="setQuickGrams(100)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">100g</button>
+                <button type="button" onclick="setQuickGrams(250)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">250g</button>
+                <button type="button" onclick="setQuickGrams(500)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">500g</button>
+                <button type="button" onclick="setQuickGrams(1000)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">1 kg</button>
             </div>
 
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
                 <span class="text-xs text-slate-400">Subtotal:</span>
                 <span id="weigh-calculated-total" class="text-xl font-extrabold text-emerald-400">$0</span>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('weigh-modal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">Cancelar</button>
-                <button type="button" onclick="confirmAddWeighedProduct()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg">
+                <button type="button" onclick="closeModal('weigh-modal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">Cancelar</button>
+                <button type="button" onclick="confirmAddWeighedProduct()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-[0.98] shadow-lg">
                     Agregar
                 </button>
             </div>
@@ -123,35 +134,35 @@
 
     <!-- Modal: Poner Venta en Espera -->
     <div id="hold-cart-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <h3 class="text-lg font-bold text-white">Dejar venta en espera</h3>
             <p class="text-xs text-slate-400">Guarda estos productos un momento mientras atiendes a otra persona.</p>
             <div>
                 <label for="hold-ticket-note" class="block text-xs font-semibold text-slate-300 mb-1.5">Nombre del cliente (opcional):</label>
                 <input type="text" id="hold-ticket-note" placeholder="Ej. Señora María"
-                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
+                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none transition">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('hold-cart-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">Cancelar</button>
-                <button type="button" onclick="saveCurrentCartToHold()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm">Guardar</button>
+                <button type="button" onclick="closeModal('hold-cart-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">Cancelar</button>
+                <button type="button" onclick="saveCurrentCartToHold()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition active:scale-[0.98]">Guardar</button>
             </div>
         </div>
     </div>
 
     <!-- Modal: Historial de Movimientos por Producto -->
     <div id="kardex-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
             <div class="flex items-start justify-between pb-4 border-b border-slate-800">
                 <div>
                     <h3 id="kardex-prod-title" class="text-lg font-bold text-white">Producto</h3>
                     <p id="kardex-prod-subtitle" class="text-xs text-slate-400 mt-0.5">Stock actual: ---</p>
                 </div>
-                <button type="button" onclick="closeModal('kardex-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <button type="button" onclick="closeModal('kardex-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
-            <div class="overflow-y-auto my-4 flex-1 border border-slate-800 rounded-xl">
+            <div class="overflow-y-auto my-4 flex-1 border border-slate-800 rounded-2xl">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-950 border-b border-slate-800 text-slate-400">
@@ -166,25 +177,25 @@
             </div>
 
             <div class="flex justify-end">
-                <button type="button" onclick="closeModal('kardex-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">Cerrar</button>
+                <button type="button" onclick="closeModal('kardex-modal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm transition">Cerrar</button>
             </div>
         </div>
     </div>
 
     <!-- Modal: Vista Previa antes de Cargar Excel -->
     <div id="excel-preview-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-4xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh]">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh]">
             <div class="flex items-start justify-between pb-4 border-b border-slate-800">
                 <div>
                     <h3 class="text-lg font-bold text-white">Revisar cambios del Excel</h3>
                     <p id="excel-preview-summary" class="text-xs text-slate-400 mt-0.5">Analizando archivo...</p>
                 </div>
-                <button type="button" onclick="closeModal('excel-preview-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <button type="button" onclick="closeModal('excel-preview-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 bg-slate-950 p-3 rounded-2xl border border-slate-800 text-xs">
                 <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
                     <input type="checkbox" id="sync-opt-update-prices" checked class="rounded accent-emerald-500">
                     <span>Actualizar precios y nombres existentes</span>
@@ -199,7 +210,7 @@
                 </div>
             </div>
 
-            <div class="overflow-y-auto flex-1 border border-slate-800 rounded-xl">
+            <div class="overflow-y-auto flex-1 border border-slate-800 rounded-2xl">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 sticky top-0">
@@ -215,30 +226,30 @@
             </div>
 
             <div class="flex justify-end gap-3 pt-4 mt-2 border-t border-slate-800">
-                <button type="button" onclick="closeModal('excel-preview-modal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">Cancelar</button>
-                <button type="button" onclick="applyExcelSyncChanges()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg">
+                <button type="button" onclick="closeModal('excel-preview-modal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">Cancelar</button>
+                <button type="button" onclick="applyExcelSyncChanges()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-[0.98] shadow-lg">
                     Confirmar Carga
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Modal: Vincular Celular como Pistola (Firebase Realtime) -->
+    <!-- Modal: Vincular Celular como Pistola -->
     <div id="remote-link-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+        <div class="view-animate bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
             <div class="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h3 class="text-lg font-bold text-white">Conectar Celular</h3>
-                <button type="button" onclick="closeModal('remote-link-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <button type="button" onclick="closeModal('remote-link-modal')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
-            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div class="p-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span id="modal-remote-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="modal-remote-status-text" class="text-xs font-medium text-slate-200">Nube Firebase lista</span>
+                    <span id="modal-remote-status-text" class="text-xs font-medium text-slate-200">Lista para vincular</span>
                 </div>
-                <button type="button" onclick="regenerateHostRoom()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <button type="button" onclick="regenerateHostRoom()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
                     Cambiar PIN
                 </button>
             </div>
@@ -247,36 +258,35 @@
                 <span class="text-xs font-semibold text-slate-300 block">PIN de 4 números</span>
                 <div class="flex items-center justify-center gap-2.5">
                     <span id="host-four-digit-display" class="text-4xl font-mono font-black tracking-[0.25em] text-amber-400 bg-slate-900 px-5 py-2 rounded-2xl border-2 border-amber-500/40 pl-7">0000</span>
-                    <button type="button" onclick="copyRoomCode()" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200" title="Copiar PIN">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <button type="button" onclick="copyRoomCode()" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-[0.96]" title="Copiar PIN">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                     </button>
                 </div>
 
-                <div class="bg-white p-3 rounded-xl w-fit mx-auto min-h-[192px] min-w-[192px] flex items-center justify-center">
+                <div class="bg-white p-3 rounded-2xl w-fit mx-auto min-h-[192px] min-w-[192px] flex items-center justify-center">
                     <div id="qr-code-container" class="text-slate-900 text-xs">Generando QR...</div>
                 </div>
 
                 <p class="text-xs text-slate-300 leading-relaxed">
-                    Escanea el código QR con la cámara de tu celular para usarlo como pistola inalámbrica.
+                    Escanea el código QR con tu celular para usarlo como pistola de cámara.
                 </p>
             </div>
 
-            <button type="button" onclick="closeModal('remote-link-modal')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold">
+            <button type="button" onclick="closeModal('remote-link-modal')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition">
                 Cerrar
             </button>
         </div>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- BARRA SUPERIOR DESPEJADA Y CLARA                                          -->
+    <!-- BARRA SUPERIOR                                                            -->
     <!-- ========================================================================= -->
     <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between min-h-16 py-2.5 gap-3">
-                <!-- Marca -->
                 <div class="flex items-center gap-3">
                     <div class="bg-emerald-500/15 border border-emerald-500/30 p-2 rounded-xl text-emerald-400">
-                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></svg>
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></svg>
                     </div>
                     <div>
                         <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">CajaPOS</h1>
@@ -284,16 +294,15 @@
                     </div>
                 </div>
 
-                <!-- Acciones principales -->
                 <div class="flex items-center gap-2.5">
-                    <button type="button" onclick="openRemoteLinkModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs sm:text-sm font-semibold transition">
+                    <button type="button" onclick="openRemoteLinkModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs sm:text-sm font-semibold transition active:scale-[0.98]">
                         <span id="header-remote-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                         <span>Conectar Celular</span>
                         <span id="header-remote-badge" class="text-xs px-2 py-0.5 rounded-md bg-slate-950 text-amber-300 font-mono font-bold">0000</span>
                     </button>
 
-                    <button type="button" onclick="exportToExcel()" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
-                        <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <button type="button" onclick="exportToExcel()" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span>Descargar Excel</span>
                     </button>
 
@@ -305,23 +314,22 @@
                 </div>
             </div>
 
-            <!-- Pestañas principales -->
             <nav class="flex gap-2 overflow-x-auto pb-2.5 pt-1" aria-label="Secciones">
-                <button type="button" onclick="switchTab('pos')" id="tab-btn-pos" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-emerald-600 text-white shadow-lg shadow-emerald-950/50">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                <button type="button" onclick="switchTab('pos')" id="tab-btn-pos" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 whitespace-nowrap bg-emerald-600 text-white shadow-lg shadow-emerald-950/50">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
                     <span>Caja</span>
                     <span id="nav-cart-badge" class="px-2 py-0.5 text-xs rounded-full bg-emerald-800 text-emerald-100 font-bold">0</span>
                 </button>
 
-                <button type="button" onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+                <button type="button" onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
                     <span>Inventario</span>
                     <span id="nav-inv-badge" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-300">0</span>
                     <span id="nav-alert-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">!</span>
                 </button>
 
-                <button type="button" onclick="switchTab('excel')" id="tab-btn-excel" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <button type="button" onclick="switchTab('excel')" id="tab-btn-excel" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
                     <span>Excel y Reportes</span>
                 </button>
             </nav>
@@ -333,9 +341,8 @@
     <!-- ========================================================================= -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        <!-- PESTAÑA 1: CAJA -->
-        <section id="view-pos" class="space-y-4">
-            <!-- Barra discreta de ventas en espera -->
+        <!-- CAJA -->
+        <section id="view-pos" class="view-animate space-y-4">
             <div class="bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 flex-wrap flex-1">
                     <span class="text-xs font-medium text-slate-400">En espera:</span>
@@ -343,15 +350,14 @@
                         <span class="text-xs text-slate-500">Ninguna</span>
                     </div>
                 </div>
-                <button type="button" onclick="openHoldCartModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition">
-                    Dejar venta en espera
+                <button type="button" onclick="openHoldCartModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition active:scale-[0.98]">
+                    Dejar en espera
                 </button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Izquierda: Buscar o Escanear -->
                 <div class="lg:col-span-5 space-y-5">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-5">
                         <div class="flex items-center justify-between">
                             <h2 class="font-bold text-white text-base">Agregar Producto</h2>
                             <span id="pos-camera-status" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">
@@ -359,98 +365,90 @@
                             </span>
                         </div>
 
-                        <!-- Búsqueda / Lector USB -->
                         <div>
                             <label for="pos-manual-input" class="block text-xs font-medium text-slate-400 mb-1.5">
-                                Escribe nombre o escanea el código de barras:
+                                Nombre o código de barras:
                             </label>
                             <form onsubmit="handleManualPosSubmit(event)" class="flex gap-2">
                                 <input type="text" id="pos-manual-input" placeholder="Buscar producto o código..." autocomplete="off"
                                     class="w-full px-4 py-3 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl text-sm text-white placeholder-slate-500 outline-none transition">
-                                <button type="submit" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+                                <button type="submit" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition active:scale-[0.98]">
                                     Agregar
                                 </button>
                             </form>
                         </div>
 
-                        <!-- Visor Cámara Local -->
-                        <div id="pos-reader-wrapper" class="hidden bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+                        <div id="pos-reader-wrapper" class="hidden bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden">
                             <div id="pos-reader" class="w-full"></div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
-                            <button type="button" id="btn-toggle-pos-camera" onclick="toggleScanner('pos')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-xs sm:text-sm transition">
-                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+                            <button type="button" id="btn-toggle-pos-camera" onclick="toggleScanner('pos')" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-xs sm:text-sm transition active:scale-[0.98]">
+                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
                                 <span id="txt-toggle-pos-camera">Usar Cámara</span>
                             </button>
 
-                            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm transition cursor-pointer">
-                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                            <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm transition cursor-pointer active:scale-[0.98]">
+                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                                 <span>Subir Foto</span>
                                 <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeImageUpload(event, 'pos')">
                             </label>
                         </div>
 
-                        <!-- Productos frecuentes -->
                         <div class="pt-4 border-t border-slate-800/80">
-                            <span class="block text-xs font-medium text-slate-400 mb-2">Productos frecuentes:</span>
+                            <span class="block text-xs font-medium text-slate-400 mb-2">Acceso rápido:</span>
                             <div id="pos-quick-products" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Derecha: Lista de Venta y Cobro -->
-                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl flex flex-col overflow-hidden">
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl shadow-xl flex flex-col overflow-hidden">
                     <div class="p-5 border-b border-slate-800 flex items-center justify-between">
                         <div>
                             <h2 class="font-bold text-white text-base">Venta Actual</h2>
                             <p class="text-xs text-slate-400" id="cart-items-summary">0 productos</p>
                         </div>
                         <button type="button" onclick="confirmClearCart()" id="btn-clear-cart" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition">
-                            <span>Limpiar lista</span>
+                            <span>Limpiar</span>
                         </button>
                     </div>
 
                     <div id="cart-items-container" class="p-5 space-y-3 min-h-[250px] max-h-[370px] overflow-y-auto"></div>
 
                     <div class="bg-slate-950/90 border-t border-slate-800 p-5 space-y-4">
-                        <!-- Descuento opcional discreto -->
                         <div class="flex items-center justify-between">
-                            <button type="button" onclick="toggleDiscountPanel()" class="text-xs text-slate-400 hover:text-slate-200 underline">
-                                Aplicar descuento (%)
+                            <button type="button" onclick="toggleDiscountPanel()" class="text-xs text-slate-400 hover:text-slate-200 underline transition">
+                                Descuento (%)
                             </button>
                             <div id="pos-discount-amount-label" class="text-xs text-amber-400 font-semibold hidden">Descuento: -$0</div>
                         </div>
 
                         <div id="pos-discount-panel" class="hidden items-center gap-2 pb-2 border-b border-slate-800/70 text-xs">
-                            <span class="text-slate-400">Descuento:</span>
                             <input type="number" id="pos-discount-input" min="0" max="100" step="1" value="0" oninput="renderCart()"
                                 class="w-16 px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-center text-white font-bold outline-none">
                             <span class="text-slate-400">%</span>
-                            <button type="button" onclick="setQuickDiscount(5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">5%</button>
-                            <button type="button" onclick="setQuickDiscount(10)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">10%</button>
-                            <button type="button" onclick="setQuickDiscount(0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400">Quitar</button>
+                            <button type="button" onclick="setQuickDiscount(5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">5%</button>
+                            <button type="button" onclick="setQuickDiscount(10)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">10%</button>
+                            <button type="button" onclick="setQuickDiscount(0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 transition">Quitar</button>
                         </div>
 
-                        <!-- Medio de pago -->
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-xs text-slate-400 mr-1">Pago con:</span>
-                            <button type="button" data-method="cash" onclick="setPayMethod('cash')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">Efectivo</button>
-                            <button type="button" data-method="debit" onclick="setPayMethod('debit')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Débito</button>
-                            <button type="button" data-method="credit" onclick="setPayMethod('credit')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Crédito</button>
-                            <button type="button" data-method="transfer" onclick="setPayMethod('transfer')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Transferencia</button>
+                            <span class="text-xs text-slate-400 mr-1">Pago:</span>
+                            <button type="button" data-method="cash" onclick="setPayMethod('cash')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition">Efectivo</button>
+                            <button type="button" data-method="debit" onclick="setPayMethod('debit')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 transition">Débito</button>
+                            <button type="button" data-method="credit" onclick="setPayMethod('credit')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 transition">Crédito</button>
+                            <button type="button" data-method="transfer" onclick="setPayMethod('transfer')" class="pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 transition">Transferencia</button>
                         </div>
 
                         <div class="flex items-baseline justify-between pt-1">
-                            <span class="text-slate-300 text-base font-semibold">Total a Pagar</span>
+                            <span class="text-slate-300 text-base font-semibold">Total</span>
                             <span id="cart-total-display" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">$0</span>
                         </div>
 
-                        <!-- Efectivo y Vuelto -->
                         <div id="pos-cash-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                             <div>
                                 <label for="pos-payment-input" class="block text-xs font-medium text-slate-400 mb-1.5">
-                                    Cliente entrega ($):
+                                    Recibido ($):
                                 </label>
                                 <div class="relative">
                                     <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
@@ -466,31 +464,31 @@
                                 </div>
                             </div>
 
-                            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col justify-center">
+                            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-center">
                                 <span class="text-xs text-slate-400">Vuelto:</span>
                                 <span id="pos-change-display" class="text-2xl font-extrabold text-slate-500 mt-0.5">$0</span>
-                                <span id="pos-change-status" class="text-xs text-slate-500 mt-0.5">Ingresa cuánto paga el cliente</span>
+                                <span id="pos-change-status" class="text-xs text-slate-500 mt-0.5">Ingresa cuánto paga</span>
                             </div>
                         </div>
 
                         <button type="button" id="btn-complete-sale" onclick="completeSale()" disabled
-                            class="w-full py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-base transition shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>Cobrar y Finalizar Venta</span>
+                            class="w-full py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-base transition active:scale-[0.98] shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>Cobrar</span>
                         </button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- PESTAÑA 2: INVENTARIO -->
-        <section id="view-inventory" class="hidden space-y-6">
+        <!-- INVENTARIO -->
+        <section id="view-inventory" class="view-animate hidden space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-3">
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="switchInventorySubMode('standard')" id="submode-btn-standard" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
-                        Agregar o Editar Producto
+                    <button type="button" onclick="switchInventorySubMode('standard')" id="submode-btn-standard" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition-all duration-150">
+                        Producto
                     </button>
-                    <button type="button" onclick="switchInventorySubMode('burst')" id="submode-btn-burst" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <button type="button" onclick="switchInventorySubMode('burst')" id="submode-btn-burst" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all duration-150">
                         Sumar Stock Rápido
                     </button>
                 </div>
@@ -505,8 +503,7 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div class="lg:col-span-5">
-                    <!-- Formulario Producto -->
-                    <div id="inv-panel-standard" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+                    <div id="inv-panel-standard" class="view-animate bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-5">
                         <div class="flex items-center justify-between">
                             <div>
                                 <h2 id="inv-form-title" class="font-bold text-white text-base">Nuevo Producto</h2>
@@ -517,19 +514,19 @@
                             </button>
                         </div>
 
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-3">
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-300">Leer código con cámara</span>
+                                <span class="text-xs font-semibold text-slate-300">Leer código</span>
                                 <span id="inv-camera-status" class="text-xs text-slate-500">Apagada</span>
                             </div>
-                            <div id="inv-reader-wrapper" class="hidden rounded-lg overflow-hidden bg-black">
+                            <div id="inv-reader-wrapper" class="hidden rounded-xl overflow-hidden bg-black">
                                 <div id="inv-reader" class="w-full"></div>
                             </div>
                             <div class="grid grid-cols-2 gap-2">
-                                <button type="button" id="btn-toggle-inv-camera" onclick="toggleScanner('inv')" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                <button type="button" id="btn-toggle-inv-camera" onclick="toggleScanner('inv')" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition active:scale-[0.98]">
                                     <span id="txt-toggle-inv-camera">Usar Cámara</span>
                                 </button>
-                                <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
+                                <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer active:scale-[0.98]">
                                     <span>Subir Foto</span>
                                     <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeImageUpload(event, 'inv')">
                                 </label>
@@ -551,14 +548,14 @@
                             </div>
 
                             <div>
-                                <label for="prod-name" class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Producto *</label>
+                                <label for="prod-name" class="block text-xs font-semibold text-slate-300 mb-1">Nombre *</label>
                                 <input type="text" id="prod-name" required placeholder="Ej. Bebida Cola 1.5L"
                                     class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-sm text-white outline-none transition">
                             </div>
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label for="prod-unit-type" class="block text-xs font-semibold text-slate-300 mb-1">Se vende por *</label>
+                                    <label for="prod-unit-type" class="block text-xs font-semibold text-slate-300 mb-1">Tipo *</label>
                                     <select id="prod-unit-type" onchange="updateUnitTypeLabels()" class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-sm text-white outline-none transition">
                                         <option value="unit">Unidad</option>
                                         <option value="weight">Kilo (Granel)</option>
@@ -591,7 +588,7 @@
                                 </div>
 
                                 <div>
-                                    <label id="lbl-prod-cost" for="prod-cost" class="block text-xs font-medium text-slate-400 mb-1">Costo compra ($)</label>
+                                    <label id="lbl-prod-cost" for="prod-cost" class="block text-xs font-medium text-slate-400 mb-1">Costo ($)</label>
                                     <input type="number" id="prod-cost" min="0" step="1" placeholder="1000"
                                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-sm text-slate-300 outline-none transition">
                                 </div>
@@ -599,36 +596,35 @@
 
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label id="lbl-prod-stock" for="prod-stock" class="block text-xs font-semibold text-slate-300 mb-1">Cantidad en stock *</label>
+                                    <label id="lbl-prod-stock" for="prod-stock" class="block text-xs font-semibold text-slate-300 mb-1">Stock *</label>
                                     <input type="number" id="prod-stock" required min="0" step="0.001" value="10"
                                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-sm text-white outline-none transition">
                                 </div>
 
                                 <div>
-                                    <label for="prod-min-stock" class="block text-xs font-medium text-slate-400 mb-1">Avisar si baja de</label>
+                                    <label for="prod-min-stock" class="block text-xs font-medium text-slate-400 mb-1">Stock mínimo</label>
                                     <input type="number" id="prod-min-stock" min="0" step="0.1" value="5"
                                         class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-sm text-slate-300 outline-none transition">
                                 </div>
                             </div>
 
-                            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg">
+                            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition active:scale-[0.98] shadow-lg">
                                 <span id="btn-save-product-text">Guardar Producto</span>
                             </button>
                         </form>
                     </div>
 
-                    <!-- Sumar Stock Rápido -->
-                    <div id="inv-panel-burst" class="hidden bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div id="inv-panel-burst" class="view-animate hidden bg-slate-900 border border-amber-500/30 rounded-3xl p-5 shadow-xl space-y-4">
                         <div class="flex items-center justify-between">
                             <div>
                                 <h2 class="font-bold text-white text-base">Sumar Stock Rápido</h2>
-                                <p class="text-xs text-slate-400 mt-0.5">Escanea productos recibidos para sumarlos al inventario</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Escanea para sumar unidades al instante</p>
                             </div>
                             <span id="burst-camera-status" class="text-xs text-slate-400">Apagada</span>
                         </div>
 
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-                            <label class="block text-xs font-semibold text-slate-300">Cantidad a sumar por lectura:</label>
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                            <label class="block text-xs font-semibold text-slate-300">Sumar por lectura:</label>
                             <div class="grid grid-cols-5 gap-1.5">
                                 <button type="button" onclick="setBurstIncrement(1)" class="burst-inc-btn py-2 rounded-lg bg-amber-600 text-white font-bold text-xs transition" data-val="1">+1</button>
                                 <button type="button" onclick="setBurstIncrement(6)" class="burst-inc-btn py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition" data-val="6">+6</button>
@@ -639,15 +635,15 @@
                             </div>
                         </div>
 
-                        <div id="burst-reader-wrapper" class="hidden rounded-xl overflow-hidden bg-black border border-slate-800">
+                        <div id="burst-reader-wrapper" class="hidden rounded-2xl overflow-hidden bg-black border border-slate-800">
                             <div id="burst-reader" class="w-full"></div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" onclick="toggleScanner('burst')" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
+                            <button type="button" onclick="toggleScanner('burst')" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition active:scale-[0.98]">
                                 <span id="txt-toggle-burst-camera">Usar Cámara</span>
                             </button>
-                            <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
+                            <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer active:scale-[0.98]">
                                 <span>Subir Foto</span>
                                 <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeImageUpload(event, 'burst')">
                             </label>
@@ -655,7 +651,7 @@
 
                         <form onsubmit="handleBurstManualSubmit(event)" class="flex gap-2">
                             <input type="text" id="burst-manual-input" placeholder="Escanea o escribe el código..." autocomplete="off"
-                                class="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl text-sm font-mono text-white outline-none">
+                                class="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl text-sm font-mono text-white outline-none transition">
                             <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs transition">
                                 Sumar
                             </button>
@@ -663,26 +659,25 @@
 
                         <div class="pt-2 border-t border-slate-800">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-xs font-semibold text-slate-400">Agregados recién:</span>
-                                <button type="button" onclick="burstSessionLog = []; renderBurstLog()" class="text-xs text-slate-500 hover:text-slate-300">Limpiar</button>
+                                <span class="text-xs font-semibold text-slate-400">Agregados hoy:</span>
+                                <button type="button" onclick="burstSessionLog = []; renderBurstLog()" class="text-xs text-slate-500 hover:text-slate-300 transition">Limpiar</button>
                             </div>
                             <div id="burst-session-log" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs">
-                                <div class="text-slate-500 text-center py-4">Aún no has escaneado productos.</div>
+                                <div class="text-slate-500 text-center py-4">Sin lecturas recientes.</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Tabla de Inventario -->
-                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl shadow-xl overflow-hidden flex flex-col">
                     <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                            <h2 class="font-bold text-white text-base">Lista de Productos</h2>
+                            <h2 class="font-bold text-white text-base">Productos</h2>
                             <p class="text-xs text-slate-400" id="inventory-stats-text">Cargando...</p>
                         </div>
 
                         <div class="relative w-full sm:w-64">
-                            <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                             <input type="text" id="inv-search-input" oninput="renderInventoryTable()" placeholder="Buscar producto o código..."
                                 class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition">
                         </div>
@@ -696,7 +691,7 @@
                                     <th class="py-3 px-3 font-semibold">Categoría</th>
                                     <th class="py-3 px-3 text-right font-semibold">Precio</th>
                                     <th class="py-3 px-3 text-center font-semibold">Stock</th>
-                                    <th class="py-3 px-4 text-right font-semibold">Opciones</th>
+                                    <th class="py-3 px-4 text-right font-semibold">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="inventory-table-body" class="divide-y divide-slate-800/70 text-sm"></tbody>
@@ -706,8 +701,8 @@
             </div>
         </section>
 
-        <!-- PESTAÑA 3: EXCEL Y REPORTES -->
-        <section id="view-excel" class="hidden space-y-6">
+        <!-- EXCEL Y REPORTES -->
+        <section id="view-excel" class="view-animate hidden space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                     <span class="text-xs font-medium text-slate-400">Vendido Hoy</span>
@@ -718,54 +713,54 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                     <span class="text-xs font-medium text-slate-400">Total Vendido</span>
                     <div id="kpi-total-revenue" class="text-2xl font-extrabold text-white mt-1">$0</div>
-                    <div id="kpi-total-sales" class="text-xs text-slate-500 mt-1">0 ventas registradas</div>
+                    <div id="kpi-total-sales" class="text-xs text-slate-500 mt-1">0 ventas en total</div>
                 </div>
 
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                     <span class="text-xs font-medium text-slate-400">Valor del Inventario</span>
                     <div id="kpi-inventory-value" class="text-2xl font-extrabold text-white mt-1">$0</div>
-                    <div id="kpi-inventory-units" class="text-xs text-slate-500 mt-1">0 unidades</div>
+                    <div id="kpi-inventory-units" class="text-xs text-slate-500 mt-1">0 en stock</div>
                 </div>
 
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                    <span class="text-xs font-medium text-slate-400">Productos Registrados</span>
+                    <span class="text-xs font-medium text-slate-400">Productos</span>
                     <div id="kpi-unique-products" class="text-2xl font-extrabold text-white mt-1">0</div>
                     <div id="kpi-low-stock" class="text-xs text-rose-400 mt-1">0 con stock bajo</div>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-                <h3 class="font-bold text-white text-base">Resumen de Caja de Hoy</h3>
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+                <h3 class="font-bold text-white text-base">Caja de Hoy</h3>
                 <div id="close-summary"></div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div class="space-y-1 max-w-xl">
                         <h2 class="font-bold text-white text-base">Planilla Excel (.xlsx)</h2>
                         <p class="text-sm text-slate-400">
-                            Descarga todo tu inventario y ventas en Excel, o sube una planilla para actualizar productos.
+                            Descarga tus datos o sube una planilla para actualizar productos.
                         </p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
-                        <button type="button" onclick="exportToExcel()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-lg">
+                        <button type="button" onclick="exportToExcel()" class="flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-[0.98] shadow-lg">
                             <span>Descargar Excel</span>
                         </button>
 
-                        <label class="flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer">
-                            <span>Cargar desde Excel</span>
+                        <label class="flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer active:scale-[0.98]">
+                            <span>Subir Excel</span>
                             <input type="file" accept=".xlsx, .xls, .csv" class="hidden" onchange="prepareExcelImportPreview(event)">
                         </label>
 
                         <button type="button" onclick="downloadExcelTemplate()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm transition">
-                            Plantilla de ejemplo
+                            Plantilla
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl overflow-hidden">
                 <div class="p-5 border-b border-slate-800">
                     <h3 class="font-bold text-white text-base">Últimas Ventas</h3>
                 </div>
@@ -784,20 +779,20 @@
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl overflow-hidden">
                 <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h3 class="font-bold text-white text-base">Productos sin Ventas Recientes</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Mercadería con stock que lleva tiempo sin venderse</p>
+                        <h3 class="font-bold text-white text-base">Sin Ventas Recientes</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Productos con stock que llevan tiempo sin moverse</p>
                     </div>
 
                     <div class="flex items-center gap-2">
                         <label for="stagnant-days-select" class="text-xs text-slate-400">Mostrar:</label>
                         <select id="stagnant-days-select" onchange="renderStagnantProducts()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none">
                             <option value="0">Nunca vendidos</option>
-                            <option value="7">Más de 7 días sin venta</option>
-                            <option value="15" selected>Más de 15 días sin venta</option>
-                            <option value="30">Más de 30 días sin venta</option>
+                            <option value="7">Más de 7 días</option>
+                            <option value="15" selected>Más de 15 días</option>
+                            <option value="30">Más de 30 días</option>
                         </select>
                     </div>
                 </div>
@@ -808,7 +803,7 @@
                             <tr class="bg-slate-950/60 border-b border-slate-800 text-xs text-slate-400">
                                 <th class="py-3 px-4 font-semibold">Producto</th>
                                 <th class="py-3 px-3 text-center font-semibold">Stock</th>
-                                <th class="py-3 px-3 text-right font-semibold">Costo retenido</th>
+                                <th class="py-3 px-3 text-right font-semibold">Costo</th>
                                 <th class="py-3 px-4 text-right font-semibold">Última venta</th>
                             </tr>
                         </thead>
@@ -817,27 +812,33 @@
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+                <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-white text-base">Copia de Seguridad y Datos</h3>
+                        <h3 class="font-bold text-white text-base">Respaldos y Datos</h3>
                         <p id="backup-info" class="text-xs text-slate-400 mt-0.5"></p>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Guardar copia</button>
-                        <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">Restaurar copia<input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)"></label>
-                        <button type="button" onclick="restoreAutoBackup()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Copia automática</button>
-                    </div>
+                    <button type="button" onclick="toggleAdvancedDataPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                        Opciones de datos
+                    </button>
                 </div>
-                <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                    <p id="storage-status-footer" class="text-xs text-slate-500">Los datos se guardan automáticamente en este navegador.</p>
-                    <div class="flex items-center gap-3">
-                        <button type="button" onclick="confirmLoadDemoData()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
-                            Cargar ejemplos
-                        </button>
-                        <button type="button" onclick="confirmResetAllData()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition">
-                            Vaciar todo
-                        </button>
+
+                <div id="advanced-data-panel" class="hidden pt-3 border-t border-slate-800 space-y-3">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Guardar copia</button>
+                        <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer transition">Restaurar copia<input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)"></label>
+                        <button type="button" onclick="restoreAutoBackup()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">Copia automática</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p id="storage-status-footer" class="text-xs text-slate-500">Guardado automático en este navegador.</p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="confirmLoadDemoData()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                                Cargar ejemplos
+                            </button>
+                            <button type="button" onclick="confirmResetAllData()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition">
+                                Vaciar todo
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -845,11 +846,7 @@
 
     </main>
 
-    <!-- ========================================================================= -->
-    <!-- LÓGICA DE APLICACIÓN                                                      -->
-    <!-- ========================================================================= -->
     <script>
-        // Configuración de Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyDndA6if-atswepI5tu3fgWBFNUhBxASwQ",
             authDomain: "caja-pos10.firebaseapp.com",
@@ -935,7 +932,6 @@
         let lastScanTime = 0;
         let lastScannedCode = '';
 
-        // Firebase sala activa
         let hostPin = '0000';
         let hostRoomRef = null;
         let hostReadingsRef = null;
@@ -1041,25 +1037,25 @@
             type = type || 'info';
             const toast = document.createElement('div');
             const styles = {
-                success: 'bg-slate-900 border-emerald-500/50 text-emerald-200',
-                error: 'bg-slate-900 border-rose-500/50 text-rose-200',
-                warning: 'bg-slate-900 border-amber-500/50 text-amber-200',
-                info: 'bg-slate-900 border-indigo-500/50 text-indigo-200'
+                success: 'bg-slate-900/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-slate-900/95 border-rose-500/50 text-rose-200',
+                warning: 'bg-slate-900/95 border-amber-500/50 text-amber-200',
+                info: 'bg-slate-900/95 border-indigo-500/50 text-indigo-200'
             };
             const icon = {
-                success: '<svg class="w-5 h-5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-                error: '<svg class="w-5 h-5 shrink-0 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
-                warning: '<svg class="w-5 h-5 shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
-                info: '<svg class="w-5 h-5 shrink-0 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+                success: '<svg class="w-5 h-5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+                error: '<svg class="w-5 h-5 shrink-0 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                warning: '<svg class="w-5 h-5 shrink-0 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+                info: '<svg class="w-5 h-5 shrink-0 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
             };
-            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-sm font-medium transition-all duration-300 opacity-100 ${styles[type] || styles.info}`;
+            toast.className = `view-animate pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-sm font-medium transition-all duration-300 opacity-100 ${styles[type] || styles.info}`;
             toast.innerHTML = `${icon[type] || icon.info}<span class="flex-1">${escapeHTML(message)}</span>`;
             container.appendChild(toast);
             while (container.children.length > 4) container.removeChild(container.firstChild);
             setTimeout(() => {
-                toast.classList.add('opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 2600);
+                toast.classList.add('opacity-0', 'translate-y-1');
+                setTimeout(() => toast.remove(), 250);
+            }, 2500);
         }
 
         function showConfirmModal(title, message, onConfirm) {
@@ -1094,7 +1090,6 @@
             }
         }
 
-        // Persistencia
         function normalizeProduct(p) {
             return {
                 barcode: String(p.barcode).trim(),
@@ -1175,7 +1170,7 @@
 
         function exportBackupJSON() {
             const blob = new Blob([JSON.stringify(buildBackupObject(), null, 1)], { type: 'application/json' });
-            if (downloadBlob(blob, `CajaPOS_copia_${nowStamp()}.json`)) showToast('Copia de seguridad descargada', 'success');
+            if (downloadBlob(blob, `CajaPOS_copia_${nowStamp()}.json`)) showToast('Copia guardada', 'success');
         }
 
         function importBackupJSON(event) {
@@ -1188,10 +1183,10 @@
                     const obj = JSON.parse(reader.result);
                     if (!obj || !Array.isArray(obj.products)) throw new Error('bad');
                     showConfirmModal('Restaurar copia',
-                        `Se reemplazarán los datos actuales por los de esta copia (${obj.products.length} productos). ¿Continuar?`,
-                        () => { applyBackupObject(obj); showToast('Copia restaurada correctamente', 'success'); });
+                        `Se reemplazarán los datos actuales (${obj.products.length} productos). ¿Continuar?`,
+                        () => { applyBackupObject(obj); showToast('Copia restaurada', 'success'); });
                 } catch (e) {
-                    showToast('El archivo no es una copia válida de CajaPOS.', 'error');
+                    showToast('Archivo de copia no válido.', 'error');
                 }
             };
             reader.readAsText(file);
@@ -1199,12 +1194,12 @@
 
         function restoreAutoBackup() {
             const raw = safeStorageGet(STORAGE_KEYS.AUTOBACKUP);
-            if (!raw) { showToast('Aún no hay una copia automática guardada.', 'warning'); return; }
+            if (!raw) { showToast('Aún no hay copia automática.', 'warning'); return; }
             try {
                 const obj = JSON.parse(raw);
                 showConfirmModal('Restaurar copia automática',
-                    `Copia del ${new Date(obj.exportedAt).toLocaleString('es-CL')} (${obj.products.length} productos). ¿Restaurar ahora?`,
-                    () => { applyBackupObject(obj); showToast('Copia automática restaurada', 'success'); });
+                    `Copia del ${new Date(obj.exportedAt).toLocaleString('es-CL')}. ¿Restaurar ahora?`,
+                    () => { applyBackupObject(obj); showToast('Copia restaurada', 'success'); });
             } catch (e) { showToast('No se pudo leer la copia automática.', 'error'); }
         }
 
@@ -1212,21 +1207,25 @@
             const el = $('backup-info');
             if (!el) return;
             const raw = safeStorageGet(STORAGE_KEYS.AUTOBACKUP);
-            if (!raw) { el.textContent = 'Se guarda una copia automática cada día.'; return; }
+            if (!raw) { el.textContent = 'Respaldo diario automático activado.'; return; }
             try {
                 const obj = JSON.parse(raw);
-                el.textContent = `Última copia automática: ${new Date(obj.exportedAt).toLocaleString('es-CL')} (${obj.products.length} productos).`;
+                el.textContent = `Última copia: ${new Date(obj.exportedAt).toLocaleString('es-CL')}.`;
             } catch (e) { el.textContent = ''; }
         }
 
-        // Arranque
+        function toggleAdvancedDataPanel() {
+            const p = $('advanced-data-panel');
+            if (p) p.classList.toggle('hidden');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             try {
                 checkStorageAvailability();
                 if (!isLocalStorageAvailable) {
                     const footerNote = $('storage-status-footer');
                     if (footerNote) {
-                        footerNote.textContent = 'Modo temporal activo: recuerda descargar tu Excel antes de cerrar.';
+                        footerNote.textContent = 'Modo temporal: descarga tu Excel antes de cerrar.';
                         footerNote.classList.replace('text-slate-500', 'text-amber-400');
                     }
                 }
@@ -1257,9 +1256,8 @@
             renderBackupInfo();
         }
 
-        // Navegación
-        const TAB_ACTIVE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-emerald-600 text-white shadow-lg shadow-emerald-950/50';
-        const TAB_IDLE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60';
+        const TAB_ACTIVE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 whitespace-nowrap bg-emerald-600 text-white shadow-lg shadow-emerald-950/50';
+        const TAB_IDLE = 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 whitespace-nowrap text-slate-400 hover:text-white hover:bg-slate-800/60';
 
         async function switchTab(tabName) {
             if (activeScanner.instance) await stopActiveScanner();
@@ -1267,8 +1265,14 @@
                 const viewEl = $(`view-${t}`);
                 const btnEl = $(`tab-btn-${t}`);
                 if (!viewEl || !btnEl) return;
-                viewEl.classList.toggle('hidden', t !== tabName);
-                btnEl.className = t === tabName ? TAB_ACTIVE : TAB_IDLE;
+                const show = t === tabName;
+                viewEl.classList.toggle('hidden', !show);
+                if (show) {
+                    viewEl.classList.remove('view-animate');
+                    void viewEl.offsetWidth;
+                    viewEl.classList.add('view-animate');
+                }
+                btnEl.className = show ? TAB_ACTIVE : TAB_IDLE;
             });
             if (tabName === 'pos') {
                 renderQuickProducts();
@@ -1286,9 +1290,16 @@
         async function switchInventorySubMode(subMode) {
             if (activeScanner.instance) await stopActiveScanner();
             const isBurst = subMode === 'burst';
-            $('inv-panel-standard').classList.toggle('hidden', isBurst);
-            $('inv-panel-burst').classList.toggle('hidden', !isBurst);
-            const base = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ';
+            const stdPanel = $('inv-panel-standard');
+            const burstPanel = $('inv-panel-burst');
+            stdPanel.classList.toggle('hidden', isBurst);
+            burstPanel.classList.toggle('hidden', !isBurst);
+            const activePanel = isBurst ? burstPanel : stdPanel;
+            activePanel.classList.remove('view-animate');
+            void activePanel.offsetWidth;
+            activePanel.classList.add('view-animate');
+
+            const base = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 ';
             $('submode-btn-standard').className = base + (isBurst ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-indigo-600 text-white');
             $('submode-btn-burst').className = base + (isBurst ? 'bg-amber-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300');
             if (isBurst) { const i = $('burst-manual-input'); if (i && window.innerWidth > 768) i.focus(); }
@@ -1325,7 +1336,6 @@
             });
         }
 
-        // Escáner local
         function makeScanner(elementId) {
             const cfg = { verbose: false };
             try {
@@ -1340,7 +1350,7 @@
 
         async function toggleScanner(mode) {
             if (typeof Html5Qrcode === 'undefined') {
-                showToast('Cargando cámara, intenta en un segundo.', 'warning');
+                showToast('Cargando cámara...', 'warning');
                 return;
             }
             if (activeScanner.instance) {
@@ -1367,7 +1377,7 @@
                 if (v) { v.setAttribute('playsinline', 'true'); v.setAttribute('muted', 'true'); }
                 statusBadge.textContent = 'Activa';
             } catch (err) {
-                showToast('No se pudo abrir la cámara. Revisa permisos o usa "Subir Foto".', 'warning');
+                showToast('Revisa los permisos de cámara o usa "Subir Foto".', 'warning');
                 await stopActiveScanner();
             }
         }
@@ -1403,7 +1413,7 @@
             } else if (mode === 'inv') {
                 playBeep('success');
                 $('prod-barcode').value = code;
-                showToast(`Código leído: ${code}`, 'success');
+                showToast(`Código: ${code}`, 'success');
                 stopActiveScanner();
                 $('prod-name').focus();
             } else if (mode === 'burst') {
@@ -1416,7 +1426,7 @@
             if (!file) return;
             if (typeof Html5Qrcode === 'undefined') { event.target.value = ''; return; }
             if (activeScanner.instance) await stopActiveScanner();
-            showToast('Leyendo código en la foto...', 'info');
+            showToast('Leyendo código...', 'info');
             try {
                 const scanner = makeScanner('hidden-file-scanner');
                 const text = await scanner.scanFile(file, false);
@@ -1424,13 +1434,12 @@
                 routeScannedCode(text, mode);
             } catch (err) {
                 playBeep('error');
-                showToast('No se pudo leer el código de la foto.', 'error');
+                showToast('No se detectó un código en la foto.', 'error');
             } finally {
                 event.target.value = '';
             }
         }
 
-        // Caja
         function handleManualPosSubmit(event) {
             event.preventDefault();
             const input = $('pos-manual-input');
@@ -1489,8 +1498,8 @@
 
             if (!product) {
                 playBeep('error');
-                showConfirmModal('Producto no registrado',
-                    `"${cleanQuery}" no está en el inventario. ¿Quieres agregarlo ahora?`,
+                showConfirmModal('Producto nuevo',
+                    `"${cleanQuery}" no está registrado. ¿Quieres agregarlo al inventario?`,
                     async () => {
                         await switchTab('inventory');
                         await switchInventorySubMode('standard');
@@ -1509,7 +1518,7 @@
         function showSearchResults(list, query) {
             const container = $('pos-quick-products');
             if (!container) return;
-            container.innerHTML = `<div class="w-full text-xs text-amber-400 mb-1">Coincidencias para "${escapeHTML(query)}" <button type="button" onclick="renderQuickProducts()" class="ml-2 text-slate-400 underline">Ver frecuentes</button></div>` +
+            container.innerHTML = `<div class="w-full text-xs text-amber-400 mb-1">Resultados para "${escapeHTML(query)}" <button type="button" onclick="renderQuickProducts()" class="ml-2 text-slate-400 underline">Ver todos</button></div>` +
                 list.slice(0, 20).map(p => `
                 <button type="button" onclick="processPosBarcodeOrSearch(${jsArg(p.barcode)}); renderQuickProducts();"
                     class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-xs text-amber-100 transition flex items-center gap-1.5">
@@ -1533,7 +1542,7 @@
             }
             if (inCart + qty > product.stock + 1e-9) {
                 playBeep('error');
-                showToast(`Solo quedan ${formatQty(product.stock - inCart, product.unitType)} de "${product.name}".`, 'warning');
+                showToast(`Stock disponible: ${formatQty(product.stock - inCart, product.unitType)}.`, 'warning');
                 return false;
             }
 
@@ -1603,7 +1612,7 @@
         }
 
         function openHoldCartModal() {
-            if (cart.length === 0) { showToast('Agrega productos antes de dejar la venta en espera.', 'warning'); return; }
+            if (cart.length === 0) { showToast('Agrega productos primero.', 'warning'); return; }
             $('hold-ticket-note').value = '';
             openModal('hold-cart-modal');
             setTimeout(() => $('hold-ticket-note').focus(), 80);
@@ -1630,7 +1639,7 @@
             closeModal('hold-cart-modal');
             renderCart();
             renderHeldTickets();
-            showToast(`Venta de "${note}" guardada en espera`, 'info');
+            showToast(`En espera: ${note}`, 'info');
         }
 
         function restoreHeldTicket(holdId) {
@@ -1643,12 +1652,12 @@
                 $('pos-discount-input').value = ticket.discount || 0;
                 renderCart();
                 renderHeldTickets();
-                showToast(`Retomada venta de "${ticket.note}"`, 'success');
+                showToast(`Retomada: ${ticket.note}`, 'success');
             };
             if (cart.length > 0) {
                 showConfirmModal('Cambiar venta activa',
-                    'La venta actual quedará guardada en espera automáticamente. ¿Continuar?',
-                    () => { holdCurrentCart('Cliente anterior'); executeRestore(); });
+                    'La venta actual quedará en espera automáticamente. ¿Continuar?',
+                    () => { holdCurrentCart('En espera'); executeRestore(); });
             } else {
                 executeRestore();
             }
@@ -1669,10 +1678,10 @@
                 return;
             }
             container.innerHTML = heldCarts.map(h => `
-                <div onclick="restoreHeldTicket(${jsArg(h.id)})" class="cursor-pointer inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs transition">
+                <div onclick="restoreHeldTicket(${jsArg(h.id)})" class="cursor-pointer inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs transition active:scale-[0.98]">
                     <span class="font-semibold">${escapeHTML(h.note)}</span>
                     <span class="text-amber-400 font-bold">${formatCLP(h.total)}</span>
-                    <button type="button" onclick="deleteHeldTicket(${jsArg(h.id)}, event)" class="ml-1 text-rose-400 hover:text-rose-300" title="Eliminar">&times;</button>
+                    <button type="button" onclick="deleteHeldTicket(${jsArg(h.id)}, event)" class="ml-1 text-rose-400 hover:text-rose-300" title="Quitar">&times;</button>
                 </div>`).join('');
         }
 
@@ -1720,7 +1729,7 @@
 
         function confirmClearCart() {
             if (cart.length === 0) return;
-            showConfirmModal('Limpiar lista', '¿Quitar todos los productos de esta venta?', () => {
+            showConfirmModal('Limpiar venta', '¿Quitar todos los productos de la venta actual?', () => {
                 cart = [];
                 $('pos-payment-input').value = '';
                 $('pos-discount-input').value = 0;
@@ -1750,14 +1759,14 @@
                 completeBtn.disabled = true;
                 container.innerHTML = `
                     <div class="h-52 flex flex-col items-center justify-center text-center px-4">
-                        <p class="text-slate-300 font-semibold text-sm">Aún no hay productos en la venta</p>
-                        <p class="text-slate-500 text-xs mt-1 max-w-xs">Escanea con el celular, busca por nombre o selecciona un producto frecuente.</p>
+                        <p class="text-slate-300 font-semibold text-sm">Venta vacía</p>
+                        <p class="text-slate-500 text-xs mt-1 max-w-xs">Escanea con el celular, busca arriba o toca un producto rápido.</p>
                     </div>`;
             } else {
                 clearBtn.classList.remove('hidden'); clearBtn.classList.add('flex');
                 completeBtn.disabled = false;
                 container.innerHTML = cart.map((item, idx) => `
-                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800">
+                    <div class="view-animate flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 transition-colors">
                         <div class="min-w-0 flex-1">
                             <h4 class="font-semibold text-white text-sm truncate">${escapeHTML(item.name)}</h4>
                             <div class="text-xs text-slate-400 mt-0.5">
@@ -1765,17 +1774,17 @@
                             </div>
                         </div>
                         ${item.unitType === 'weight' ? `
-                            <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300">${formatQty(item.qty, 'weight')}</div>
+                            <div class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300">${formatQty(item.qty, 'weight')}</div>
                         ` : `
                             <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
-                                <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold">-</button>
+                                <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold transition active:scale-[0.95]">-</button>
                                 <span class="w-8 text-center text-sm font-bold text-white">${escapeHTML(formatQty(item.qty, 'unit').replace(' un', ''))}</span>
-                                <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold">+</button>
+                                <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold transition active:scale-[0.95]">+</button>
                             </div>
                         `}
                         <div class="text-right min-w-[78px]">
                             <div class="font-bold text-emerald-400 text-sm">${formatCLP(item.subtotal)}</div>
-                            <button type="button" onclick="removeCartItem(${idx})" class="text-xs text-rose-400 hover:text-rose-300 mt-0.5">Quitar</button>
+                            <button type="button" onclick="removeCartItem(${idx})" class="text-xs text-rose-400 hover:text-rose-300 mt-0.5 transition">Quitar</button>
                         </div>
                     </div>`).join('');
             }
@@ -1787,8 +1796,8 @@
             payMethod = PAY_METHODS[method] ? method : 'cash';
             document.querySelectorAll('.pay-method-btn').forEach(btn => {
                 const active = btn.dataset.method === payMethod;
-                btn.className = 'pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition ' +
-                    (active ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300');
+                btn.className = 'pay-method-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ' +
+                    (active ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-800 hover:bg-slate-700 text-slate-300');
             });
             const grid = $('pos-cash-grid');
             if (grid) grid.classList.toggle('hidden', payMethod !== 'cash');
@@ -1814,21 +1823,21 @@
             const statusEl = $('pos-change-status');
             if (total === 0 || paid === 0) {
                 changeEl.textContent = '$0';
-                changeEl.className = 'text-2xl font-extrabold text-slate-500 mt-0.5';
-                statusEl.textContent = 'Ingresa cuánto paga el cliente';
+                changeEl.className = 'text-2xl font-extrabold text-slate-500 mt-0.5 transition-colors';
+                statusEl.textContent = 'Ingresa cuánto paga';
                 statusEl.className = 'text-xs text-slate-500 mt-0.5';
                 return;
             }
             const diff = paid - total;
             if (diff >= 0) {
                 changeEl.textContent = formatCLP(diff);
-                changeEl.className = 'text-2xl font-extrabold text-emerald-400 mt-0.5';
+                changeEl.className = 'text-2xl font-extrabold text-emerald-400 mt-0.5 transition-colors';
                 statusEl.textContent = 'Listo para cobrar';
                 statusEl.className = 'text-xs text-emerald-500 mt-0.5';
             } else {
                 changeEl.textContent = formatCLP(Math.abs(diff));
-                changeEl.className = 'text-2xl font-extrabold text-rose-400 mt-0.5';
-                statusEl.textContent = 'Falta dinero para cubrir el total';
+                changeEl.className = 'text-2xl font-extrabold text-rose-400 mt-0.5 transition-colors';
+                statusEl.textContent = 'Monto insuficiente';
                 statusEl.className = 'text-xs text-rose-400 mt-0.5';
             }
         }
@@ -1842,7 +1851,7 @@
                 paid = entered > 0 ? entered : t.net;
                 if (paid < t.net) {
                     playBeep('error');
-                    showToast('El monto entregado es menor al total.', 'error');
+                    showToast('El monto recibido es menor al total.', 'error');
                     return;
                 }
             }
@@ -1853,7 +1862,7 @@
                 const p = products.find(x => x.barcode === bc);
                 if (p && needed[bc] > p.stock + 1e-9) {
                     playBeep('error');
-                    showToast(`No alcanza el stock de "${p.name}".`, 'error');
+                    showToast(`Sin stock suficiente de "${p.name}".`, 'error');
                     return;
                 }
             }
@@ -1879,7 +1888,7 @@
 
             saveDataToStorage();
             playBeep('cash');
-            showToast(`Venta lista · Vuelto: ${formatCLP(change)}`, 'success');
+            showToast(`Venta cobrada · Vuelto: ${formatCLP(change)}`, 'success');
 
             cart = [];
             $('pos-payment-input').value = '';
@@ -1892,19 +1901,18 @@
             const container = $('pos-quick-products');
             if (!container) return;
             if (products.length === 0) {
-                container.innerHTML = '<span class="text-xs text-slate-500">Sin productos aún.</span>';
+                container.innerHTML = '<span class="text-xs text-slate-500">Sin productos.</span>';
                 return;
             }
             const ordered = products.slice().sort((a, b) => (b.lastSoldAt || '').localeCompare(a.lastSoldAt || ''));
             container.innerHTML = ordered.slice(0, 12).map(p => `
                 <button type="button" onclick="processPosBarcodeOrSearch(${jsArg(p.barcode)})"
-                    class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition flex items-center gap-1.5">
+                    class="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition active:scale-[0.98] flex items-center gap-1.5">
                     <span class="truncate max-w-[120px]">${escapeHTML(p.name)}</span>
                     <span class="text-emerald-400 font-bold">${formatCLP(p.price)}</span>
                 </button>`).join('');
         }
 
-        // Kardex
         function recordKardexMovement(barcode, name, type, deltaQty, resultingStock, reference) {
             kardexLogs.unshift({
                 id: 'K-' + Date.now() + '-' + Math.floor(Math.random() * 100000),
@@ -1920,11 +1928,11 @@
         function openProductKardex(barcode) {
             const prod = products.find(p => p.barcode === barcode);
             $('kardex-prod-title').textContent = prod ? prod.name : barcode;
-            $('kardex-prod-subtitle').textContent = `Código: ${barcode} · Stock actual: ${prod ? formatQty(prod.stock, prod.unitType) : '0'}`;
+            $('kardex-prod-subtitle').textContent = `Stock actual: ${prod ? formatQty(prod.stock, prod.unitType) : '0'}`;
             const logs = kardexLogs.filter(k => k.barcode === barcode);
             const unit = prod ? prod.unitType : 'unit';
             $('kardex-table-body').innerHTML = logs.length === 0
-                ? '<tr><td colspan="4" class="py-8 text-center text-slate-500">Sin movimientos registrados todavía.</td></tr>'
+                ? '<tr><td colspan="4" class="py-8 text-center text-slate-500">Sin movimientos registrados.</td></tr>'
                 : logs.map(log => {
                     const d = new Date(log.date).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
                     const pos = log.deltaQty > 0;
@@ -1939,11 +1947,10 @@
             openModal('kardex-modal');
         }
 
-        // Inventario y modo ráfaga
         function updateUnitTypeLabels() {
             const w = $('prod-unit-type').value === 'weight';
             $('lbl-prod-price').textContent = w ? 'Precio por Kilo ($) *' : 'Precio Venta ($) *';
-            $('lbl-prod-stock').textContent = w ? 'Kilos en stock *' : 'Cantidad en stock *';
+            $('lbl-prod-stock').textContent = w ? 'Kilos *' : 'Stock *';
         }
 
         function generateRandomBarcode() {
@@ -1953,7 +1960,7 @@
             for (let i = 0; i < 12; i++) sum += parseInt(body[i], 10) * (i % 2 === 0 ? 1 : 3);
             const check = (10 - (sum % 10)) % 10;
             $('prod-barcode').value = body + check;
-            showToast('Código creado', 'info');
+            showToast('Código generado', 'info');
         }
 
         function saveProduct(event) {
@@ -1970,7 +1977,7 @@
             const minStock = minRaw === '' ? 5 : Number(minRaw);
 
             if (!barcode || !name || !(price > 0) || !(stock >= 0)) {
-                showToast('Completa código, nombre, precio y stock.', 'error');
+                showToast('Completa los campos obligatorios.', 'error');
                 return;
             }
 
@@ -1978,7 +1985,7 @@
                 const idx = products.findIndex(p => p.barcode === originalBarcode);
                 if (idx !== -1) {
                     if (barcode !== originalBarcode && products.some(p => p.barcode === barcode)) {
-                        showToast('Ese código ya pertenece a otro producto.', 'error');
+                        showToast('Ese código ya está en uso.', 'error');
                         return;
                     }
                     const prev = products[idx];
@@ -1996,7 +2003,7 @@
                     const newStock = round3(products[ex].stock + stock);
                     products[ex] = { ...products[ex], name, unitType, category, price, cost, stock: newStock, minStock };
                     recordKardexMovement(barcode, name, 'Ingreso de stock', stock, newStock);
-                    showToast(`Se sumaron ${formatQty(stock, unitType)} al producto existente`, 'success');
+                    showToast(`Sumado +${formatQty(stock, unitType)}`, 'success');
                 } else {
                     products.unshift({ barcode, name, unitType, category, price, cost, stock, minStock, lastSoldAt: null });
                     recordKardexMovement(barcode, name, 'Producto nuevo', stock, stock);
@@ -2043,7 +2050,7 @@
         function deleteProduct(barcode) {
             const p = products.find(i => i.barcode === barcode);
             if (!p) return;
-            showConfirmModal('Eliminar producto', `¿Eliminar "${p.name}" del inventario?`, () => {
+            showConfirmModal('Eliminar producto', `¿Eliminar "${p.name}"?`, () => {
                 products = products.filter(i => i.barcode !== barcode);
                 cart = cart.filter(i => i.barcode !== barcode);
                 saveDataToStorage();
@@ -2097,28 +2104,27 @@
                     : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
                 const a = jsArg(p.barcode);
                 return `
-                    <tr class="hover:bg-slate-800/40 transition">
+                    <tr class="hover:bg-slate-800/40 transition-colors">
                         <td class="py-3 px-4">
                             <div class="font-semibold text-white">${escapeHTML(p.name)}</div>
                             <div class="text-xs font-mono text-slate-500 mt-0.5">${escapeHTML(p.barcode)}</div>
                         </td>
                         <td class="py-3 px-3">
-                            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs">${escapeHTML(p.category || 'General')}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-xs">${escapeHTML(p.category || 'General')}</span>
                         </td>
                         <td class="py-3 px-3 text-right font-bold text-emerald-400 whitespace-nowrap">${formatCLP(p.price)}${p.unitType === 'weight' ? '<span class="text-xs text-slate-400 font-normal">/kg</span>' : ''}</td>
                         <td class="py-3 px-3 text-center whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs ${cls}">${formatQty(p.stock, p.unitType)}</span></td>
                         <td class="py-3 px-4 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openProductKardex(${a})" title="Ver historial" class="p-2 rounded-lg bg-slate-800 hover:bg-sky-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
-                                <button type="button" onclick="editProduct(${a})" title="Editar" class="p-2 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
-                                <button type="button" onclick="deleteProduct(${a})" title="Eliminar" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+                                <button type="button" onclick="openProductKardex(${a})" title="Movimientos" class="p-2 rounded-lg bg-slate-800 hover:bg-sky-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
+                                <button type="button" onclick="editProduct(${a})" title="Editar" class="p-2 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+                                <button type="button" onclick="deleteProduct(${a})" title="Eliminar" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                             </div>
                         </td>
                     </tr>`;
             }).join('');
         }
 
-        // Modo ráfaga
         function setBurstIncrement(val) {
             burstIncrement = Number(val) || 1;
             $('burst-custom-inc').value = burstIncrement;
@@ -2153,7 +2159,7 @@
             }
             if (!prod) {
                 playBeep('error');
-                showConfirmModal('Producto no encontrado', `"${code}" no existe. ¿Crearlo ahora con ${inc} de stock?`, async () => {
+                showConfirmModal('Producto nuevo', `"${code}" no existe. ¿Registrarlo ahora con ${inc} de stock?`, async () => {
                     await switchInventorySubMode('standard');
                     resetProductForm();
                     $('prod-barcode').value = code;
@@ -2181,11 +2187,11 @@
             const c = $('burst-session-log');
             if (!c) return;
             if (burstSessionLog.length === 0) {
-                c.innerHTML = '<div class="text-slate-500 text-center py-4">Aún no has escaneado productos.</div>';
+                c.innerHTML = '<div class="text-slate-500 text-center py-4">Sin lecturas recientes.</div>';
                 return;
             }
             c.innerHTML = burstSessionLog.map(l => `
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="view-animate flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
                     <div class="min-w-0">
                         <div class="text-white font-medium truncate">${escapeHTML(l.name)}</div>
                         <div class="text-xs text-slate-500 font-mono">${escapeHTML(l.barcode)}</div>
@@ -2197,7 +2203,6 @@
                 </div>`).join('');
         }
 
-        // Productos sin rotación
         function renderStagnantProducts() {
             const tbody = $('stagnant-products-body');
             if (!tbody) return;
@@ -2210,7 +2215,7 @@
                 return (now - new Date(p.lastSoldAt).getTime()) / 86400000 >= minDays;
             });
             if (stagnant.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-500">Todos los productos tienen movimiento reciente.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-500">Sin productos estancados en este rango.</td></tr>';
                 return;
             }
             let totalImmob = 0;
@@ -2218,7 +2223,7 @@
                 const unitCost = p.cost > 0 ? p.cost : p.price;
                 const immob = Math.round(unitCost * p.stock);
                 totalImmob += immob;
-                let last = '<span class="text-rose-400 font-semibold">Sin ventas aún</span>';
+                let last = '<span class="text-rose-400 font-semibold">Sin ventas</span>';
                 if (p.lastSoldAt) {
                     const d = Math.floor((now - new Date(p.lastSoldAt).getTime()) / 86400000);
                     last = `Hace ${d} ${d === 1 ? 'día' : 'días'}`;
@@ -2232,11 +2237,10 @@
                     </tr>`;
             }).join('');
             tbody.innerHTML = rows + `
-                <tr class="bg-slate-950/60"><td class="py-3 px-4 font-semibold text-slate-300" colspan="2">Total retenido (${stagnant.length} productos)</td>
+                <tr class="bg-slate-950/60"><td class="py-3 px-4 font-semibold text-slate-300" colspan="2">Total retenido (${stagnant.length})</td>
                 <td class="py-3 px-3 text-right text-amber-300 font-extrabold">${formatCLP(totalImmob)}</td><td></td></tr>`;
         }
 
-        // Reportes y cierre
         function renderExcelStatsAndHistory() {
             const todayKey = localDateKey();
             const todaySales = sales.filter(s => localDateKey(s.date) === todayKey);
@@ -2252,7 +2256,7 @@
             $('kpi-total-revenue').textContent = formatCLP(totalRevenue);
             $('kpi-total-sales').textContent = `${sales.length} ventas en total`;
             $('kpi-inventory-value').textContent = formatCLP(invCost);
-            $('kpi-inventory-units').textContent = `${Math.round(invUnits)} unidades/kg en stock`;
+            $('kpi-inventory-units').textContent = `${Math.round(invUnits)} en stock`;
             $('kpi-unique-products').textContent = products.length;
             $('kpi-low-stock').textContent = `${lowCount} con stock bajo`;
 
@@ -2267,9 +2271,9 @@
                 closeEl.innerHTML = `
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         ${Object.keys(PAY_METHODS).map(k => `
-                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">
                                 <div class="text-xs text-slate-400">${PAY_METHODS[k]}</div>
-                                <div class="text-lg font-bold text-white">${formatCLP(byMethod[k].total)}</div>
+                                <div class="text-lg font-bold text-white mt-0.5">${formatCLP(byMethod[k].total)}</div>
                                 <div class="text-xs text-slate-500">${byMethod[k].n} ${byMethod[k].n === 1 ? 'venta' : 'ventas'}</div>
                             </div>`).join('')}
                     </div>`;
@@ -2278,14 +2282,14 @@
             const tbody = $('sales-history-body');
             if (!tbody) return;
             if (sales.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-slate-500 text-sm">Aún no hay ventas registradas.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-slate-500 text-sm">Sin ventas registradas aún.</td></tr>';
                 return;
             }
             tbody.innerHTML = sales.slice(0, 50).map(s => {
                 const d = new Date(s.date).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
                 const summary = s.items.map(i => `${formatQty(i.qty, i.unitType)} ${i.name}`).join(', ');
                 return `
-                    <tr class="hover:bg-slate-800/40 transition">
+                    <tr class="hover:bg-slate-800/40 transition-colors">
                         <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-300">${escapeHTML(d)}</td>
                         <td class="py-3.5 px-4 text-xs text-slate-200 max-w-md truncate" title="${escapeHTML(summary)}">${escapeHTML(summary)}</td>
                         <td class="py-3.5 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${formatCLP(s.total)}</td>
@@ -2295,26 +2299,25 @@
         }
 
         function confirmLoadDemoData() {
-            showConfirmModal('Cargar productos de ejemplo', 'Se agregarán productos de muestra para probar la caja. ¿Continuar?', () => {
+            showConfirmModal('Cargar ejemplos', 'Se agregarán productos de muestra para probar. ¿Continuar?', () => {
                 DEMO_PRODUCTS.forEach(d => { if (!products.some(p => p.barcode === d.barcode)) products.push({ ...d }); });
                 saveDataToStorage(); refreshAllUI();
-                showToast('Productos de ejemplo cargados', 'success');
+                showToast('Ejemplos cargados', 'success');
             });
         }
 
         function confirmResetAllData() {
-            showConfirmModal('Vaciar todos los datos', 'Se borrarán todos los productos y ventas guardados. ¿Continuar?', () => {
+            showConfirmModal('Vaciar todo', 'Se borrarán todos los productos y ventas. ¿Continuar?', () => {
                 maybeAutoBackup();
                 products = []; sales = []; kardexLogs = []; heldCarts = []; cart = [];
                 saveDataToStorage(); refreshAllUI();
-                showToast('Datos eliminados', 'warning');
+                showToast('Datos vaciados', 'warning');
             });
         }
 
-        // Excel
         function requireXLSX() {
             if (typeof XLSX === 'undefined') {
-                showToast('Cargando Excel, intenta en un segundo.', 'warning');
+                showToast('Cargando Excel...', 'warning');
                 return false;
             }
             return true;
@@ -2424,7 +2427,7 @@
                     map.set(m.barcode, m);
                 });
                 if (map.size === 0) {
-                    showToast('El archivo debe tener al menos las columnas Codigo y Nombre.', 'error');
+                    showToast('El archivo necesita columnas Codigo y Nombre.', 'error');
                     return;
                 }
                 pendingExcelPreviewRows = Array.from(map.values()).map(incoming => ({
@@ -2436,7 +2439,7 @@
                 renderExcelPreviewTable();
                 openModal('excel-preview-modal');
             } catch (e) {
-                showToast('No se pudo abrir el archivo Excel.', 'error');
+                showToast('No se pudo leer el archivo.', 'error');
             }
         }
 
@@ -2462,9 +2465,9 @@
             const nNew = rows.filter(r => !r.current).length;
             const sel = rows.filter(r => r.selected).length;
             $('excel-preview-summary').innerHTML =
-                `${rows.length} productos · <span class="text-emerald-400">${nNew} nuevos</span> · ${rows.length - nNew} existentes · <strong>${sel} seleccionados</strong>` +
-                ` <button type="button" onclick="setAllExcelRows(true)" class="ml-2 underline text-sky-400">Marcar todos</button>` +
-                ` <button type="button" onclick="setAllExcelRows(false)" class="ml-1 underline text-slate-400">Desmarcar</button>`;
+                `${rows.length} productos · <span class="text-emerald-400">${nNew} nuevos</span> · ${rows.length - nNew} existentes · <strong>${sel} marcados</strong>` +
+                ` <button type="button" onclick="setAllExcelRows(true)" class="ml-2 underline text-sky-400">Todos</button>` +
+                ` <button type="button" onclick="setAllExcelRows(false)" class="ml-1 underline text-slate-400">Ninguno</button>`;
         }
 
         function renderExcelPreviewTable() {
@@ -2527,12 +2530,9 @@
             saveDataToStorage();
             closeModal('excel-preview-modal');
             refreshAllUI();
-            showToast(`${applied} productos actualizados desde Excel.`, 'success');
+            showToast(`${applied} productos actualizados`, 'success');
         }
 
-        // =========================================================================
-        // ENLACE CON PISTOLA VÍA FIREBASE REALTIME DATABASE
-        // =========================================================================
         function generateFourDigitPin() {
             return String(Math.floor(1000 + Math.random() * 9000));
         }
@@ -2557,32 +2557,24 @@
                 activa: true,
                 creadaEn: firebase.database.ServerValue.TIMESTAMP
             });
-
-            // Marcar sala como inactiva automáticamente si se cierra el navegador
             hostRoomRef.child('activa').onDisconnect().set(false);
 
-            // Notificar cuando el celular se vincula
             hostRoomRef.child('celularConectado').on('value', (snap) => {
                 if (snap.val()) {
                     $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-                    $('header-remote-badge').textContent = 'Conectado';
-                    $('modal-remote-status-text').textContent = 'Celular vinculado y listo';
+                    $('header-remote-badge').textContent = 'Listo';
+                    $('modal-remote-status-text').textContent = 'Celular conectado';
                     playBeep('cash');
-                    showToast('Celular conectado como pistola', 'success');
+                    showToast('Celular conectado', 'success');
                 }
             });
 
-            // Escuchar lecturas nuevas del celular
             hostReadingsRef = hostRoomRef.child('lecturas');
             hostReadingsRef.on('child_added', (snap) => {
                 const data = snap.val();
                 const msgId = snap.key;
                 if (!data || !data.barcode) return;
-
-                // Procesar en caja o inventario
                 const ok = handleIncomingRemoteBarcode(data.barcode, Number(data.qty) || 1);
-
-                // Enviar confirmación al celular y borrar lectura procesada
                 hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!ok });
                 snap.ref.remove();
             });
@@ -2592,7 +2584,7 @@
             initFirebaseHostRoom(true);
             $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
             $('modal-remote-status-text').textContent = 'Esperando celular...';
-            showToast('Nuevo PIN y QR listos', 'info');
+            showToast('Nuevo PIN generado', 'info');
         }
 
         function openRemoteLinkModal() {
@@ -2648,12 +2640,12 @@
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
                     editProduct(barcode);
-                    showToast(`Producto cargado: ${existing.name}`, 'info');
+                    showToast(`Cargado: ${existing.name}`, 'info');
                     return true;
                 } else {
                     $('prod-barcode').value = barcode;
                     if (safeQty > 1) $('prod-stock').value = safeQty;
-                    showToast(`Código leído: ${barcode}`, 'success');
+                    showToast(`Código: ${barcode}`, 'success');
                     $('prod-name').focus();
                     return false;
                 }
