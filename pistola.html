@@ -324,6 +324,7 @@
         async function disconnectRoom(reason) {
             isConnected = false;
             if (roomStatusRef) { roomStatusRef.off(); roomStatusRef = null; }
+            if (window._cmdRef) { window._cmdRef.off(); window._cmdRef = null; }
             if (deviceRef) {
                 try { deviceRef.off(); await deviceRef.remove(); } catch (e) {}
                 deviceRef = null;
@@ -343,6 +344,7 @@
             setConnStatus('wait', `Conectando a ${digits}...`);
 
             if (roomStatusRef) roomStatusRef.off();
+            if (window._cmdRef) window._cmdRef.off();
             if (deviceRef) { deviceRef.off(); deviceRef.remove().catch(() => {}); }
 
             roomStatusRef = db.ref(`salas/${digits}/activa`);
@@ -359,6 +361,14 @@
                         deviceRef.on('value', (ds) => {
                             if (isConnected && ds.val() === null) {
                                 disconnectRoom('Desconectado desde la caja');
+                            }
+                        });
+
+                        window._cmdRef = db.ref(`salas/${digits}/comandos`);
+                        window._cmdRef.on('value', (cs) => {
+                            const cmd = cs.val();
+                            if (cmd && cmd.action === 'startCamera' && isConnected && !camActive) {
+                                startCamera();
                             }
                         });
 

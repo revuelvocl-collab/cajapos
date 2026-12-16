@@ -618,14 +618,10 @@
                         </button>
                     </form>
 
-                    <div id="audit-reader-wrapper" class="hidden rounded-2xl overflow-hidden bg-black border border-white/[0.08]">
-                        <div id="audit-reader" class="w-full"></div>
-                    </div>
-
-                    <button type="button" id="btn-toggle-audit-camera" onclick="toggleScanner('audit')"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-800 border border-white/[0.06] text-zinc-200 font-medium text-xs transition">
-                        <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
-                        <span id="txt-toggle-audit-camera">Cámara</span>
+                    <button type="button" id="btn-audit-phone-camera" onclick="connectPhoneCameraForAudit()"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-zinc-800/90 hover:bg-zinc-800 border border-white/[0.08] text-zinc-100 font-semibold text-xs transition active:scale-[0.98]">
+                        <span id="audit-phone-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="audit-phone-label">Cámara del celular</span>
                     </button>
                 </div>
 
@@ -1850,6 +1846,30 @@
         }
 
         // --- HACER INVENTARIO (CONTEO FÍSICO) ---
+        function updateAuditPhoneUI() {
+            const dot = $('audit-phone-dot');
+            const lbl = $('audit-phone-label');
+            if (!dot || !lbl) return;
+            if (connectedDevicesCount > 0) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                lbl.textContent = connectedDevicesCount === 1
+                    ? 'Cámara del celular lista'
+                    : `${connectedDevicesCount} celulares listos`;
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                lbl.textContent = 'Conectar cámara del celular';
+            }
+        }
+
+        function connectPhoneCameraForAudit() {
+            if (connectedDevicesCount > 0) {
+                if (hostRoomRef) hostRoomRef.child('comandos').set({ action: 'startCamera', ts: Date.now() });
+                showToast('Cámara del celular activada', 'success');
+            } else {
+                openRemoteLinkModal();
+            }
+        }
+
         async function switchInventoryMode(mode) {
             if (activeScanner.instance) await stopActiveScanner();
             invSubMode = mode;
@@ -1860,6 +1880,12 @@
             $('inv-mode-audit').className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ' + (isAudit ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
             if (isAudit) {
                 renderAuditTable();
+                updateAuditPhoneUI();
+                if (connectedDevicesCount > 0) {
+                    if (hostRoomRef) hostRoomRef.child('comandos').set({ action: 'startCamera', ts: Date.now() });
+                } else {
+                    openRemoteLinkModal();
+                }
                 if (window.innerWidth > 768) $('audit-manual-input')?.focus();
             }
         }
@@ -2385,6 +2411,9 @@
                     if (count > prev) {
                         playBeep('cash');
                         showToast(count === 1 ? 'Pistola conectada' : `${count} pistolas conectadas`, 'success');
+                        if (invSubMode === 'audit' && !$('view-inventory').classList.contains('hidden')) {
+                            closeModal('remote-link-modal');
+                        }
                     }
                 } else {
                     $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
@@ -2393,6 +2422,7 @@
                     $('modal-remote-status-text').textContent = 'Esperando celular...';
                     if (btnDisc) btnDisc.classList.add('hidden');
                 }
+                updateAuditPhoneUI();
             });
 
             hostReadingsRef = hostRoomRef.child('lecturas');
