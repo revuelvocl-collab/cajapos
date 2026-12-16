@@ -2431,7 +2431,7 @@
                 const msgId = snap.key;
                 if (!data || !data.barcode) return;
                 const res = handleIncomingRemoteBarcode(data.barcode, Number(data.qty) || 1);
-                hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!res.ok, exists: !!res.exists });
+                hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!res.ok, exists: !!res.exists, target: res.target || 'pos' });
                 snap.ref.remove();
             });
 
@@ -2513,34 +2513,36 @@
         function handleIncomingRemoteBarcode(rawBarcode, qty) {
             const barcode = String(rawBarcode).trim();
             const safeQty = Math.max(0.001, Number(qty) || 1);
-            if (!barcode) return { ok: false, exists: false };
+            if (!barcode) return { ok: false, exists: false, target: 'pos' };
+
+            const invVisible = !$('view-inventory').classList.contains('hidden');
+            const target = invVisible ? (invSubMode === 'audit' ? 'audit' : 'inventory') : 'pos';
 
             const exists = productExistsForBarcode(barcode);
             if (!exists) {
                 playBeep('error');
                 showToast(`Producto nuevo escaneado: ${barcode}`, 'warning');
-                return { ok: false, exists: false };
+                return { ok: false, exists: false, target };
             }
 
-            const invVisible = !$('view-inventory').classList.contains('hidden');
             if (invVisible && invSubMode === 'audit') {
-                return { ok: addToAuditByQuery(barcode, safeQty), exists: true };
+                return { ok: addToAuditByQuery(barcode, safeQty), exists: true, target: 'audit' };
             } else if (invVisible) {
                 playBeep('success');
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
                     editProduct(barcode);
                     showToast(`Cargado: ${existing.name}`, 'info');
-                    return { ok: true, exists: true };
+                    return { ok: true, exists: true, target: 'inventory' };
                 }
-                return { ok: false, exists: false };
+                return { ok: false, exists: false, target: 'inventory' };
             } else {
                 if ($('view-pos').classList.contains('hidden')) switchTab('pos');
                 const prod = products.find(p => p.barcode === barcode);
                 if (prod && prod.unitType !== 'weight' && safeQty !== 1) {
-                    return { ok: addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty)), exists: true };
+                    return { ok: addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty)), exists: true, target: 'pos' };
                 }
-                return { ok: processPosBarcodeOrSearch(barcode), exists: true };
+                return { ok: processPosBarcodeOrSearch(barcode), exists: true, target: 'pos' };
             }
         }
     </script>

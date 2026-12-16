@@ -556,6 +556,8 @@
                         if (res.exists === false) {
                             setLastScan(clean, '<span class="text-amber-400 font-bold">Producto nuevo</span>');
                             openNewProductPrompt(clean);
+                        } else if (res.target === 'audit' || res.target === 'inventory') {
+                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ Producto escaneado</span>');
                         } else {
                             setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ En caja</span>');
                         }
