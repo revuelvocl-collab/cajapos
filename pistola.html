@@ -147,6 +147,7 @@
         let targetDigits = '', isConnected = false, roomStatusRef = null;
         let scanner = null, camActive = false, torchOn = false, wakeLock = null;
         let mode = 'auto', triggerHeld = false, qty = 1, lastCode = '', lastTime = 0;
+        let pendingCode = '', pendingTime = 0;
 
         const $ = (id) => document.getElementById(id);
 
@@ -257,7 +258,7 @@
             $('laser-overlay').classList.remove('hidden');
             $('cam-controls').classList.remove('hidden');
             try {
-                const cfg = { verbose: false };
+                const cfg = { verbose: false, useBarCodeDetectorIfSupported: true };
                 if (window.Html5QrcodeSupportedFormats) {
                     const F = Html5QrcodeSupportedFormats;
                     cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.QR_CODE];
@@ -266,8 +267,25 @@
                 camActive = true;
                 await scanner.start(
                     { facingMode: 'environment' },
-                    { fps: 15, qrbox: { width: 250, height: 140 } },
-                    (code) => { if (mode === 'auto' || triggerHeld) sendCode(code); },
+                    { fps: 10, qrbox: { width: 250, height: 140 } },
+                    (code) => {
+                        const clean = String(code || '').trim();
+                        if (!clean) return;
+                        if (mode === 'auto') {
+                            const now = Date.now();
+                            if (clean === lastCode && now - lastTime < 2300) return;
+                            if (clean !== pendingCode || now - pendingTime > 1000) {
+                                pendingCode = clean;
+                                pendingTime = now;
+                                return;
+                            }
+                            pendingCode = '';
+                            pendingTime = 0;
+                            sendCode(clean);
+                        } else if (triggerHeld) {
+                            sendCode(clean);
+                        }
+                    },
                     () => {}
                 );
                 const v = document.querySelector('#reader video');
@@ -317,7 +335,7 @@
             const clean = String(code || '').trim();
             if (!clean) return;
             const now = Date.now();
-            if (clean === lastCode && now - lastTime < 1400) return;
+            if (clean === lastCode && now - lastTime < 2300) return;
             lastCode = clean; lastTime = now;
 
             if (!isConnected || !targetDigits) {
