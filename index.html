@@ -386,46 +386,15 @@
                     <div id="cart-items-container" class="p-5 space-y-2.5 min-h-[240px] max-h-[360px] overflow-y-auto"></div>
 
                     <div class="bg-zinc-950/80 border-t border-white/[0.07] p-5 space-y-4">
-                        <!-- Medios de pago -->
-                        <div class="grid grid-cols-4 gap-2">
-                            <button type="button" data-method="cash" onclick="setPayMethod('cash')" class="pay-method-btn py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition">Efectivo</button>
-                            <button type="button" data-method="debit" onclick="setPayMethod('debit')" class="pay-method-btn py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 transition">Débito</button>
-                            <button type="button" data-method="credit" onclick="setPayMethod('credit')" class="pay-method-btn py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 transition">Crédito</button>
-                            <button type="button" data-method="transfer" onclick="setPayMethod('transfer')" class="pay-method-btn py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 transition">Transfer.</button>
-                        </div>
-
-                        <div class="flex items-baseline justify-between pt-1">
+                        <div class="flex items-baseline justify-between">
                             <span class="text-zinc-400 text-sm font-medium">Total</span>
                             <span id="cart-total-display" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight tabular-nums">$0</span>
-                        </div>
-
-                        <div id="pos-cash-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div>
-                                <div class="relative">
-                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 font-bold">$</span>
-                                    <input type="number" id="pos-payment-input" min="0" step="10" placeholder="Recibido" oninput="calculateChange()"
-                                        class="w-full pl-8 pr-4 py-2.5 bg-zinc-900 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-white font-bold text-sm outline-none transition tabular-nums">
-                                </div>
-                                <div class="flex flex-wrap gap-1.5 mt-2">
-                                    <button type="button" onclick="setExactPayment()" class="px-2.5 py-1 text-[11px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">Exacto</button>
-                                    <button type="button" onclick="addCashBill(1000)" class="px-2 py-1 text-[11px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">+$1.000</button>
-                                    <button type="button" onclick="addCashBill(5000)" class="px-2 py-1 text-[11px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">+$5.000</button>
-                                    <button type="button" onclick="addCashBill(10000)" class="px-2 py-1 text-[11px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">+$10.000</button>
-                                    <button type="button" onclick="addCashBill(20000)" class="px-2 py-1 text-[11px] rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">+$20.000</button>
-                                </div>
-                            </div>
-
-                            <div class="bg-zinc-900 border border-white/[0.06] rounded-2xl px-4 py-3 flex flex-col justify-center">
-                                <span class="text-[11px] text-zinc-400">Vuelto</span>
-                                <span id="pos-change-display" class="text-2xl font-extrabold text-zinc-500 tabular-nums">$0</span>
-                                <span id="pos-change-status" class="text-[11px] text-zinc-500">Ingresa cuánto paga</span>
-                            </div>
                         </div>
 
                         <button type="button" id="btn-complete-sale" onclick="completeSale()" disabled
                             class="w-full py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white font-bold text-base transition active:scale-[0.98] shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2">
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>Cobrar</span>
+                            <span>Registrar venta</span>
                         </button>
                     </div>
                 </div>
@@ -434,27 +403,38 @@
 
         <!-- INVENTARIO -->
         <section id="view-inventory" class="view-animate hidden space-y-5">
-            <!-- Selector de modo: Productos vs Hacer Inventario -->
+            <!-- Barra superior unificada de Inventario -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-white/[0.06]">
-                    <button type="button" onclick="switchInventoryMode('catalog')" id="inv-mode-catalog" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition">
-                        Productos
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs text-zinc-400">Al escanear:</span>
+                    <div class="inline-flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-white/[0.06]">
+                        <button type="button" onclick="setInvScanAction('sum')" id="inv-scan-sum" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
+                            Sumar stock
+                        </button>
+                        <button type="button" onclick="setInvScanAction('edit')" id="inv-scan-edit" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
+                            Editar producto
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-audit-phone-camera" onclick="connectPhoneCameraForAudit()"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-100 text-xs font-semibold transition active:scale-[0.98]">
+                        <span id="audit-phone-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="audit-phone-label">Cámara del celular</span>
                     </button>
-                    <button type="button" onclick="switchInventoryMode('audit')" id="inv-mode-audit" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white transition flex items-center gap-1.5">
-                        <span>Hacer inventario</span>
-                        <span id="audit-count-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-md bg-amber-500/20 text-amber-300 font-bold tabular-nums">0</span>
+
+                    <button type="button" onclick="exportDetailedInventoryExcel()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-200 text-xs font-semibold transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Excel detallado</span>
                     </button>
                 </div>
-                <button type="button" onclick="exportDetailedInventoryExcel()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-200 text-xs font-semibold transition active:scale-[0.98]">
-                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Excel detallado</span>
-                </button>
             </div>
 
-            <!-- SUB-VISTA 1: CATÁLOGO DE PRODUCTOS -->
+            <!-- INVENTARIO UNIFICADO -->
             <div id="inv-panel-catalog" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-                <!-- Formulario Producto Detallado -->
+                <!-- Formulario Producto -->
                 <div class="lg:col-span-4 bg-zinc-900/80 border border-white/[0.07] rounded-3xl p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <h2 id="inv-form-title" class="font-bold text-white text-sm">Nuevo producto</h2>
@@ -473,7 +453,7 @@
                         <div>
                             <label for="prod-barcode" class="block text-xs font-medium text-zinc-400 mb-1">Código de barras *</label>
                             <div class="flex gap-1.5">
-                                <input type="text" id="prod-barcode" required placeholder="Escanea o escribe..."
+                                <input type="text" id="prod-barcode" required placeholder="Escanea o escribe..." onchange="lookupBarcodeOnPC(this.value)"
                                     class="w-full px-3.5 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm font-mono text-white outline-none transition">
                                 <button type="button" id="btn-toggle-inv-camera" onclick="toggleScanner('inv')" title="Escanear con cámara"
                                     class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-400 text-xs font-semibold transition shrink-0">
@@ -484,6 +464,7 @@
                                     Crear
                                 </button>
                             </div>
+                            <p id="barcode-lookup-status" class="hidden text-[11px] text-emerald-400 mt-1"></p>
                         </div>
 
                         <div>
@@ -595,65 +576,6 @@
                 </div>
             </div>
 
-            <!-- SUB-VISTA 2: HACER INVENTARIO (CONTEO FÍSICO) -->
-            <div id="inv-panel-audit" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-4 bg-zinc-900/80 border border-white/[0.07] rounded-3xl p-5 space-y-4">
-                    <div>
-                        <h2 class="font-bold text-white text-sm">Toma de inventario</h2>
-                        <p class="text-xs text-zinc-400 mt-0.5">Escanea o busca productos para contar el stock físico.</p>
-                    </div>
-
-                    <div class="flex bg-zinc-950 p-1 rounded-xl border border-white/[0.07] text-xs font-semibold">
-                        <button type="button" id="audit-type-add" onclick="setAuditScanMode('add')" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white transition">Sumar (+1)</button>
-                        <button type="button" id="audit-type-set" onclick="setAuditScanMode('set')" class="flex-1 py-2 rounded-lg text-zinc-400 transition">Fijar conteo</button>
-                    </div>
-
-                    <form onsubmit="handleAuditManualSubmit(event)" class="flex gap-2">
-                        <input type="text" id="audit-manual-input" placeholder="Código o nombre..." autocomplete="off"
-                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-white placeholder-zinc-500 outline-none transition">
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition shrink-0">
-                            Agregar
-                        </button>
-                    </form>
-
-                    <button type="button" id="btn-audit-phone-camera" onclick="connectPhoneCameraForAudit()"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-zinc-800/90 hover:bg-zinc-800 border border-white/[0.08] text-zinc-100 font-semibold text-xs transition active:scale-[0.98]">
-                        <span id="audit-phone-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span id="audit-phone-label">Cámara del celular</span>
-                    </button>
-                </div>
-
-                <div class="lg:col-span-8 bg-zinc-900/80 border border-white/[0.07] rounded-3xl overflow-hidden flex flex-col">
-                    <div class="p-4 sm:p-5 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="font-bold text-white text-sm">Productos contados</h3>
-                            <p id="audit-summary-text" class="text-xs text-zinc-400 mt-0.5">0 productos en conteo</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="clearAuditList()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition">Limpiar</button>
-                            <button type="button" onclick="applyAuditCounts()" id="btn-apply-audit" disabled
-                                class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-xs font-bold transition">
-                                Aplicar inventario
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-950/60 border-b border-white/[0.06] text-[11px] uppercase tracking-wider text-zinc-500">
-                                    <th class="py-3 px-4 font-semibold">Producto</th>
-                                    <th class="py-3 px-3 text-center font-semibold">Sistema</th>
-                                    <th class="py-3 px-3 text-center font-semibold">Contado</th>
-                                    <th class="py-3 px-3 text-center font-semibold">Diferencia</th>
-                                    <th class="py-3 px-4 text-right font-semibold"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="audit-table-body" class="divide-y divide-white/[0.05] text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
         </section>
 
         <!-- REPORTES Y EXCEL -->
@@ -679,11 +601,6 @@
                     <div id="kpi-unique-products" class="text-2xl font-extrabold text-white mt-1 tabular-nums">0</div>
                     <div id="kpi-low-stock" class="text-xs text-rose-400 mt-1">0 stock bajo</div>
                 </div>
-            </div>
-
-            <div class="bg-zinc-900/80 border border-white/[0.07] rounded-3xl p-5 space-y-3">
-                <h3 class="font-bold text-white text-sm">Caja de hoy por medio de pago</h3>
-                <div id="close-summary"></div>
             </div>
 
             <div class="bg-zinc-900/80 border border-white/[0.07] rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -716,7 +633,6 @@
                                 <th class="py-3 px-4 font-semibold">Fecha</th>
                                 <th class="py-3 px-4 font-semibold">Productos</th>
                                 <th class="py-3 px-4 text-right font-semibold">Total</th>
-                                <th class="py-3 px-4 text-right font-semibold">Pago</th>
                             </tr>
                         </thead>
                         <tbody id="sales-history-body" class="divide-y divide-white/[0.05] text-sm"></tbody>
@@ -1016,7 +932,6 @@
             loadDataFromStorage();
             refreshAllUI();
             setupKeyboardShortcuts();
-            setPayMethod('cash');
             initFirebaseHostRoom(false);
         });
 
@@ -1159,9 +1074,8 @@
                 $('prod-barcode').value = code;
                 showToast(`Código: ${code}`, 'success');
                 stopActiveScanner();
+                lookupBarcodeOnPC(code);
                 $('prod-name').focus();
-            } else if (mode === 'audit') {
-                addToAuditByQuery(code, 1);
             }
         }
 
@@ -1388,7 +1302,6 @@
             if (cart.length === 0) return;
             showConfirmModal('Limpiar venta', '¿Quitar todos los productos de la venta actual?', () => {
                 cart = [];
-                $('pos-payment-input').value = '';
                 renderCart();
             });
         }
@@ -1438,73 +1351,12 @@
                         </div>
                     </div>`).join('');
             }
-            calculateChange();
             try { safeStorageSet(STORAGE_KEYS.CART, JSON.stringify(cart)); } catch (e) {}
-        }
-
-        function setPayMethod(method) {
-            payMethod = PAY_METHODS[method] ? method : 'cash';
-            document.querySelectorAll('.pay-method-btn').forEach(btn => {
-                const active = btn.dataset.method === payMethod;
-                btn.className = 'pay-method-btn py-2 rounded-xl text-xs font-semibold transition ' +
-                    (active ? 'bg-emerald-600 text-white' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400');
-            });
-            const grid = $('pos-cash-grid');
-            if (grid) grid.classList.toggle('hidden', payMethod !== 'cash');
-            calculateChange();
-        }
-
-        function setExactPayment() {
-            const total = getCartNetTotal();
-            $('pos-payment-input').value = total > 0 ? total : '';
-            calculateChange();
-        }
-
-        function addCashBill(amount) {
-            const input = $('pos-payment-input');
-            input.value = (Number(input.value) || 0) + amount;
-            calculateChange();
-        }
-
-        function calculateChange() {
-            const total = getCartNetTotal();
-            const paid = Number($('pos-payment-input').value) || 0;
-            const changeEl = $('pos-change-display');
-            const statusEl = $('pos-change-status');
-            if (total === 0 || paid === 0) {
-                changeEl.textContent = '$0';
-                changeEl.className = 'text-2xl font-extrabold text-zinc-500 tabular-nums';
-                statusEl.textContent = 'Ingresa cuánto paga';
-                statusEl.className = 'text-[11px] text-zinc-500';
-                return;
-            }
-            const diff = paid - total;
-            if (diff >= 0) {
-                changeEl.textContent = formatCLP(diff);
-                changeEl.className = 'text-2xl font-extrabold text-emerald-400 tabular-nums';
-                statusEl.textContent = 'Listo para cobrar';
-                statusEl.className = 'text-[11px] text-emerald-500';
-            } else {
-                changeEl.textContent = formatCLP(Math.abs(diff));
-                changeEl.className = 'text-2xl font-extrabold text-rose-400 tabular-nums';
-                statusEl.textContent = 'Monto insuficiente';
-                statusEl.className = 'text-[11px] text-rose-400';
-            }
         }
 
         function completeSale() {
             if (cart.length === 0) return;
             const t = getCartTotals();
-            let paid = t.net;
-            if (payMethod === 'cash') {
-                const entered = Number($('pos-payment-input').value);
-                paid = entered > 0 ? entered : t.net;
-                if (paid < t.net) {
-                    playBeep('error');
-                    showToast('El monto recibido es menor al total.', 'error');
-                    return;
-                }
-            }
 
             const needed = {};
             cart.forEach(i => { needed[i.barcode] = (needed[i.barcode] || 0) + i.qty; });
@@ -1517,7 +1369,6 @@
                 }
             }
 
-            const change = paid - t.net;
             const nowIso = new Date().toISOString();
             const ticketId = 'V-' + Date.now().toString().slice(-6);
 
@@ -1532,15 +1383,14 @@
 
             sales.unshift({
                 id: ticketId, date: nowIso, items: JSON.parse(JSON.stringify(cart)),
-                subtotal: t.raw, total: t.net, paid, change, method: payMethod
+                subtotal: t.raw, total: t.net
             });
 
             saveDataToStorage();
             playBeep('cash');
-            showToast(`Cobrado · Vuelto: ${formatCLP(change)}`, 'success');
+            showToast(`Venta registrada · Total ${formatCLP(t.net)}`, 'success');
 
             cart = [];
-            $('pos-payment-input').value = '';
             refreshAllUI();
             focusPosInput();
         }
@@ -1647,7 +1497,6 @@
         function editProduct(barcode) {
             const p = products.find(i => i.barcode === barcode);
             if (!p) return;
-            switchInventoryMode('catalog');
             $('prod-edit-original-barcode').value = p.barcode;
             $('prod-barcode').value = p.barcode;
             $('prod-name').value = p.name;
@@ -1858,176 +1707,46 @@
             }
         }
 
-        async function switchInventoryMode(mode) {
-            if (activeScanner.instance) await stopActiveScanner();
-            invSubMode = mode;
-            const isAudit = mode === 'audit';
-            $('inv-panel-catalog').classList.toggle('hidden', isAudit);
-            $('inv-panel-audit').classList.toggle('hidden', !isAudit);
-            $('inv-mode-catalog').className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ' + (!isAudit ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
-            $('inv-mode-audit').className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ' + (isAudit ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
-            if (isAudit) {
-                renderAuditTable();
-                updateAuditPhoneUI();
-                if (connectedDevicesCount > 0) {
-                    if (hostRoomRef) hostRoomRef.child('comandos').set({ action: 'startCamera', ts: Date.now() });
-                } else {
-                    openRemoteLinkModal();
-                }
-                if (window.innerWidth > 768) $('audit-manual-input')?.focus();
-            }
+        let invScanAction = 'sum';
+
+        function setInvScanAction(action) {
+            invScanAction = action === 'edit' ? 'edit' : 'sum';
+            $('inv-scan-sum').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (invScanAction === 'sum' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
+            $('inv-scan-edit').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (invScanAction === 'edit' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
         }
 
-        function setAuditScanMode(mode) {
-            auditScanMode = mode;
-            $('audit-type-add').className = 'flex-1 py-2 rounded-lg transition ' + (mode === 'add' ? 'bg-emerald-600 text-white' : 'text-zinc-400');
-            $('audit-type-set').className = 'flex-1 py-2 rounded-lg transition ' + (mode === 'set' ? 'bg-emerald-600 text-white' : 'text-zinc-400');
-        }
-
-        function handleAuditManualSubmit(event) {
-            event.preventDefault();
-            const inp = $('audit-manual-input');
-            const q = inp.value.trim();
-            if (!q) return;
-            addToAuditByQuery(q, 1);
-            inp.value = '';
-            inp.focus();
-        }
-
-        function addToAuditByQuery(query, qty) {
-            const clean = String(query).trim();
-            if (!clean) return false;
-            const lower = clean.toLowerCase();
-            let prod = products.find(p => p.barcode.toLowerCase() === lower);
-            if (!prod) {
-                const matches = products.filter(p => p.name.toLowerCase().includes(lower) || p.barcode.toLowerCase().includes(lower));
-                if (matches.length === 1) prod = matches[0];
-                else if (matches.length > 1) {
-                    showToast(`Hay ${matches.length} coincidencias, escribe el código exacto.`, 'warning');
-                    return false;
-                }
-            }
-            if (!prod) {
-                playBeep('error');
-                showConfirmModal('Producto no encontrado', `"${clean}" no existe. ¿Crearlo ahora?`, () => {
-                    switchInventoryMode('catalog');
-                    resetProductForm();
-                    $('prod-barcode').value = clean;
-                    $('prod-name').focus();
-                });
-                return false;
-            }
-
-            const existing = auditItems.find(a => a.barcode === prod.barcode);
-            const inc = Math.max(0.001, Number(qty) || 1);
-            if (existing) {
-                if (auditScanMode === 'add') existing.counted = round3(existing.counted + inc);
-                showToast(`${prod.name}: ${formatQty(existing.counted, prod.unitType)}`, 'info');
-            } else {
-                const initialCount = auditScanMode === 'add' ? inc : prod.stock;
-                auditItems.unshift({
-                    barcode: prod.barcode,
-                    name: prod.name,
-                    unitType: prod.unitType,
-                    systemStock: prod.stock,
-                    counted: round3(initialCount)
-                });
-                showToast(`En conteo: ${prod.name}`, 'success');
-            }
-            playBeep('success');
-            renderAuditTable();
-            return true;
-        }
-
-        function updateAuditQty(idx, val) {
-            if (!auditItems[idx]) return;
-            auditItems[idx].counted = Math.max(0, round3(Number(val) || 0));
-            renderAuditTable();
-        }
-
-        function stepAuditQty(idx, delta) {
-            if (!auditItems[idx]) return;
-            auditItems[idx].counted = Math.max(0, round3(auditItems[idx].counted + delta));
-            renderAuditTable();
-        }
-
-        function removeAuditItem(idx) {
-            auditItems.splice(idx, 1);
-            renderAuditTable();
-        }
-
-        function clearAuditList() {
-            if (auditItems.length === 0) return;
-            auditItems = [];
-            renderAuditTable();
-        }
-
-        function renderAuditTable() {
-            const tbody = $('audit-table-body');
-            if (!tbody) return;
-            const badge = $('audit-count-badge');
-            if (badge) {
-                badge.textContent = auditItems.length;
-                badge.classList.toggle('hidden', auditItems.length === 0);
-            }
-            $('audit-summary-text').textContent = `${auditItems.length} ${auditItems.length === 1 ? 'producto' : 'productos'} en conteo`;
-            $('btn-apply-audit').disabled = auditItems.length === 0;
-
-            if (auditItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-zinc-500 text-sm">Escanea o busca productos para comenzar el inventario.</td></tr>';
+        async function lookupBarcodeOnPC(rawCode) {
+            const code = String(rawCode || '').trim();
+            const statusEl = $('barcode-lookup-status');
+            if (!/^\d{8,14}$/.test(code)) {
+                if (statusEl) statusEl.classList.add('hidden');
                 return;
             }
-
-            tbody.innerHTML = auditItems.map((item, idx) => {
-                const diff = round3(item.counted - item.systemStock);
-                const diffHtml = diff === 0
-                    ? '<span class="text-emerald-400 font-semibold text-xs">✓ Cuadrado</span>'
-                    : (diff > 0
-                        ? `<span class="text-sky-400 font-bold text-xs tabular-nums">+${formatQty(diff, item.unitType)}</span>`
-                        : `<span class="text-rose-400 font-bold text-xs tabular-nums">${formatQty(diff, item.unitType)}</span>`);
-                const step = item.unitType === 'weight' ? 0.5 : 1;
-                return `
-                    <tr class="hover:bg-white/[0.02]">
-                        <td class="py-3 px-4">
-                            <div class="font-semibold text-white">${escapeHTML(item.name)}</div>
-                            <div class="text-[11px] font-mono text-zinc-500">${escapeHTML(item.barcode)}</div>
-                        </td>
-                        <td class="py-3 px-3 text-center text-xs text-zinc-400 tabular-nums">${formatQty(item.systemStock, item.unitType)}</td>
-                        <td class="py-3 px-3 text-center">
-                            <div class="inline-flex items-center gap-1 bg-zinc-950 border border-white/[0.08] rounded-xl p-1">
-                                <button type="button" onclick="stepAuditQty(${idx}, -${step})" class="w-6 h-6 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold">-</button>
-                                <input type="number" min="0" step="0.001" value="${item.counted}" onchange="updateAuditQty(${idx}, this.value)"
-                                    class="w-14 bg-transparent text-center text-xs font-bold text-white outline-none tabular-nums">
-                                <button type="button" onclick="stepAuditQty(${idx}, ${step})" class="w-6 h-6 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold">+</button>
-                            </div>
-                        </td>
-                        <td class="py-3 px-3 text-center whitespace-nowrap">${diffHtml}</td>
-                        <td class="py-3 px-4 text-right">
-                            <button type="button" onclick="removeAuditItem(${idx})" class="text-xs text-rose-400/80 hover:text-rose-400">Quitar</button>
-                        </td>
-                    </tr>`;
-            }).join('');
-        }
-
-        function applyAuditCounts() {
-            if (auditItems.length === 0) return;
-            const nowIso = new Date().toISOString();
-            let updated = 0;
-            auditItems.forEach(item => {
-                const p = products.find(x => x.barcode === item.barcode);
-                if (!p) return;
-                const diff = round3(item.counted - p.stock);
-                p.stock = round3(item.counted);
-                p.lastCountedAt = nowIso;
-                addProductMovement(p, 'Conteo de inventario', diff, p.stock);
-                updated++;
-            });
-            auditItems = [];
-            saveDataToStorage();
-            refreshAllUI();
-            renderAuditTable();
-            playBeep('cash');
-            showToast(`Inventario aplicado (${updated} productos)`, 'success');
+            if (products.some(p => p.barcode === code)) return;
+            if (statusEl) {
+                statusEl.textContent = 'Buscando producto por código...';
+                statusEl.className = 'text-[11px] text-zinc-400 mt-1';
+            }
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 3000);
+                const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_es,brands`, { signal: ctrl.signal });
+                clearTimeout(timer);
+                const data = await res.json();
+                if (data && data.status === 1 && data.product) {
+                    const p = data.product;
+                    const name = (p.product_name_es || p.product_name || '').trim();
+                    const brand = (p.brands || '').split(',')[0].trim();
+                    if (name && !$('prod-name').value.trim()) $('prod-name').value = name;
+                    if (brand && !$('prod-brand').value.trim()) $('prod-brand').value = brand;
+                    if (statusEl && name) {
+                        statusEl.textContent = `✓ Detectado: ${name}`;
+                        statusEl.className = 'text-[11px] text-emerald-400 mt-1';
+                        return;
+                    }
+                }
+            } catch (e) {}
+            if (statusEl) statusEl.classList.add('hidden');
         }
 
         function renderExcelStatsAndHistory() {
@@ -2049,29 +1768,10 @@
             $('kpi-unique-products').textContent = products.length;
             $('kpi-low-stock').textContent = `${lowCount} stock bajo`;
 
-            const byMethod = {};
-            Object.keys(PAY_METHODS).forEach(k => { byMethod[k] = { n: 0, total: 0 }; });
-            todaySales.forEach(s => {
-                const m = byMethod[s.method] ? s.method : 'cash';
-                byMethod[m].n++; byMethod[m].total += s.total;
-            });
-            const closeEl = $('close-summary');
-            if (closeEl) {
-                closeEl.innerHTML = `
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        ${Object.keys(PAY_METHODS).map(k => `
-                            <div class="bg-zinc-950 border border-white/[0.06] rounded-2xl p-3.5">
-                                <div class="text-xs text-zinc-400">${PAY_METHODS[k]}</div>
-                                <div class="text-lg font-bold text-white mt-0.5 tabular-nums">${formatCLP(byMethod[k].total)}</div>
-                                <div class="text-[11px] text-zinc-500">${byMethod[k].n} ${byMethod[k].n === 1 ? 'venta' : 'ventas'}</div>
-                            </div>`).join('')}
-                    </div>`;
-            }
-
             const tbody = $('sales-history-body');
             if (!tbody) return;
             if (sales.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="py-10 text-center text-zinc-500 text-sm">Sin ventas registradas aún.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="3" class="py-10 text-center text-zinc-500 text-sm">Sin ventas registradas aún.</td></tr>';
                 return;
             }
             tbody.innerHTML = sales.slice(0, 50).map(s => {
@@ -2082,7 +1782,6 @@
                         <td class="py-3 px-4 whitespace-nowrap text-xs text-zinc-400">${escapeHTML(d)}</td>
                         <td class="py-3 px-4 text-xs text-zinc-200 max-w-md truncate" title="${escapeHTML(summary)}">${escapeHTML(summary)}</td>
                         <td class="py-3 px-4 text-right font-bold text-emerald-400 whitespace-nowrap tabular-nums">${formatCLP(s.total)}</td>
-                        <td class="py-3 px-4 text-right text-xs text-zinc-400 whitespace-nowrap">${escapeHTML(PAY_METHODS[s.method] || 'Efectivo')}</td>
                     </tr>`;
             }).join('');
         }
@@ -2503,7 +2202,7 @@
             if (!barcode) return { ok: false, exists: false, target: 'pos' };
 
             const invVisible = !$('view-inventory').classList.contains('hidden');
-            const target = invVisible ? (invSubMode === 'audit' ? 'audit' : 'inventory') : 'pos';
+            const target = invVisible ? 'inventory' : 'pos';
 
             const exists = productExistsForBarcode(barcode);
             if (!exists) {
@@ -2512,14 +2211,21 @@
                 return { ok: false, exists: false, target };
             }
 
-            if (invVisible && invSubMode === 'audit') {
-                return { ok: addToAuditByQuery(barcode, safeQty), exists: true, target: 'audit' };
-            } else if (invVisible) {
+            if (invVisible) {
                 playBeep('success');
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
-                    editProduct(barcode);
-                    showToast(`Cargado: ${existing.name}`, 'info');
+                    if (invScanAction === 'sum') {
+                        existing.stock = round3(existing.stock + safeQty);
+                        existing.lastCountedAt = new Date().toISOString();
+                        addProductMovement(existing, 'Conteo con pistola', safeQty, existing.stock);
+                        saveDataToStorage();
+                        refreshAllUI();
+                        showToast(`+${formatQty(safeQty, existing.unitType)} · ${existing.name}`, 'success');
+                    } else {
+                        editProduct(barcode);
+                        showToast(`Cargado: ${existing.name}`, 'info');
+                    }
                     return { ok: true, exists: true, target: 'inventory' };
                 }
                 return { ok: false, exists: false, target: 'inventory' };

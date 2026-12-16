@@ -67,6 +67,7 @@
 
             <!-- Paso 1: Confirmación -->
             <div id="np-step-ask" class="space-y-4">
+                <p id="np-detected-hint" class="hidden text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3 py-2"></p>
                 <p class="text-sm text-zinc-200 leading-relaxed">
                     Este código no está registrado en el inventario. ¿Deseas agregarlo ahora?
                 </p>
@@ -497,6 +498,30 @@
             else if (n === 1 && $('np-pack-type').value === 'pack') $('np-pack-type').value = 'unidad';
         }
 
+        async function lookupBarcodeForGun(code) {
+            const hint = $('np-detected-hint');
+            if (hint) hint.classList.add('hidden');
+            if (!/^\d{8,14}$/.test(code)) return;
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 3000);
+                const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_es,brands`, { signal: ctrl.signal });
+                clearTimeout(timer);
+                const data = await res.json();
+                if (data && data.status === 1 && data.product && newProductBarcode === code) {
+                    const p = data.product;
+                    const name = (p.product_name_es || p.product_name || '').trim();
+                    const brand = (p.brands || '').split(',')[0].trim();
+                    if (name && !$('np-name').value.trim()) $('np-name').value = name;
+                    if (brand && !$('np-brand').value.trim()) $('np-brand').value = brand;
+                    if (hint && name) {
+                        hint.textContent = `Detectado: ${name}${brand ? ' · ' + brand : ''}`;
+                        hint.classList.remove('hidden');
+                    }
+                }
+            } catch (e) {}
+        }
+
         function openNewProductPrompt(barcode, initialQty) {
             newProductBarcode = barcode;
             modalOpen = true;
@@ -513,6 +538,7 @@
             m.classList.add('flex');
             beep(false);
             if (navigator.vibrate) try { navigator.vibrate([100, 60, 100]); } catch (e) {}
+            lookupBarcodeForGun(barcode);
         }
 
         function showNewProductForm() {
