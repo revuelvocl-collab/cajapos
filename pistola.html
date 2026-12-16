@@ -90,34 +90,40 @@
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label for="np-price" class="block text-xs font-medium text-zinc-400 mb-1">Precio venta ($) *</label>
-                        <input type="number" inputmode="numeric" id="np-price" required min="1" step="1" placeholder="1500"
-                            class="w-full px-3 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm font-bold text-emerald-400 outline-none">
+                        <label for="np-pack-type" class="block text-xs font-medium text-zinc-400 mb-1">Presentación</label>
+                        <select id="np-pack-type" onchange="onNpPackTypeChange()" class="w-full px-3 py-2 bg-zinc-950 border border-white/[0.08] rounded-xl text-xs text-white outline-none">
+                            <option value="unidad">Unidad</option>
+                            <option value="pack">Pack</option>
+                            <option value="caja">Caja</option>
+                            <option value="bolsa">Bolsa</option>
+                            <option value="kilo">Kilo (Granel)</option>
+                        </select>
                     </div>
                     <div>
-                        <label for="np-cost" class="block text-xs font-medium text-zinc-400 mb-1">Costo ($)</label>
-                        <input type="number" inputmode="numeric" id="np-cost" min="0" step="1" placeholder="0"
-                            class="w-full px-3 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-zinc-200 outline-none">
+                        <label for="np-pack-size" class="block text-xs font-medium text-zinc-400 mb-1">Unid. por empaque</label>
+                        <input type="number" inputmode="numeric" id="np-pack-size" min="1" step="1" value="1"
+                            class="w-full px-3 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-xs font-bold text-emerald-400 outline-none">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setNpPack(1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">x1</button>
+                    <button type="button" onclick="setNpPack(4)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">x4</button>
+                    <button type="button" onclick="setNpPack(6)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">x6</button>
+                    <button type="button" onclick="setNpPack(12)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">x12</button>
+                    <button type="button" onclick="setNpPack(24)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">x24</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label for="np-stock" class="block text-xs font-medium text-zinc-400 mb-1">Stock *</label>
+                        <label for="np-stock" class="block text-xs font-medium text-zinc-400 mb-1">Cantidad / Stock *</label>
                         <input type="number" inputmode="decimal" id="np-stock" required min="0" step="0.001" value="1"
-                            class="w-full px-2.5 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-white outline-none">
-                    </div>
-                    <div>
-                        <label for="np-unit" class="block text-xs font-medium text-zinc-400 mb-1">Tipo</label>
-                        <select id="np-unit" class="w-full px-2 py-2 bg-zinc-950 border border-white/[0.08] rounded-xl text-xs text-white outline-none">
-                            <option value="unit">Unidad</option>
-                            <option value="weight">Kilo</option>
-                        </select>
+                            class="w-full px-3 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm font-bold text-white outline-none">
                     </div>
                     <div>
                         <label for="np-category" class="block text-xs font-medium text-zinc-400 mb-1">Categoría</label>
                         <input type="text" id="np-category" placeholder="General"
-                            class="w-full px-2.5 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-xs text-white outline-none">
+                            class="w-full px-3 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-xs text-white outline-none">
                     </div>
                 </div>
 
@@ -194,16 +200,26 @@
             </div>
 
             <!-- Controles inferiores simples -->
-            <div class="bg-zinc-900/90 border border-white/[0.08] rounded-2xl p-3 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-1.5 bg-zinc-950 border border-white/[0.07] rounded-xl p-1">
-                    <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">-</button>
-                    <span id="qty-display" class="w-10 text-center text-xs font-bold text-emerald-400 tabular-nums">x1</span>
-                    <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">+</button>
-                </div>
+            <div class="bg-zinc-900/90 border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 bg-zinc-950 border border-white/[0.07] rounded-xl p-1">
+                        <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">-</button>
+                        <input type="number" inputmode="numeric" id="qty-input" min="1" step="1" value="1" oninput="setQty(this.value)"
+                            class="w-12 bg-transparent text-center text-xs font-bold text-emerald-400 tabular-nums outline-none">
+                        <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-sm transition active:scale-95">+</button>
+                    </div>
 
-                <div class="flex bg-zinc-950 p-1 rounded-xl border border-white/[0.07] text-xs font-semibold">
-                    <button type="button" id="mode-auto" onclick="setMode('auto')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">Auto</button>
-                    <button type="button" id="mode-manual" onclick="setMode('manual')" class="px-3 py-1.5 rounded-lg text-zinc-400 transition">Botón</button>
+                    <div class="flex bg-zinc-950 p-1 rounded-xl border border-white/[0.07] text-xs font-semibold">
+                        <button type="button" id="mode-auto" onclick="setMode('auto')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">Auto</button>
+                        <button type="button" id="mode-manual" onclick="setMode('manual')" class="px-3 py-1.5 rounded-lg text-zinc-400 transition">Botón</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button type="button" onclick="setQty(1)" class="py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-white/[0.06] text-[11px] font-bold text-zinc-300">x1</button>
+                    <button type="button" onclick="setQty(4)" class="py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-white/[0.06] text-[11px] font-bold text-zinc-300">x4</button>
+                    <button type="button" onclick="setQty(6)" class="py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-white/[0.06] text-[11px] font-bold text-zinc-300">x6</button>
+                    <button type="button" onclick="setQty(12)" class="py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-white/[0.06] text-[11px] font-bold text-zinc-300">x12</button>
+                    <button type="button" onclick="setQty(24)" class="py-1.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-white/[0.06] text-[11px] font-bold text-zinc-300">x24</button>
                 </div>
             </div>
 
@@ -284,9 +300,13 @@
             $('btn-change-pin').classList.add('hidden');
         }
 
+        function setQty(val) {
+            qty = Math.max(1, Math.round(Number(val) || 1));
+            $('qty-input').value = qty;
+        }
+
         function changeQty(delta) {
-            qty = Math.max(1, qty + delta);
-            $('qty-display').textContent = `x${qty}`;
+            setQty(qty + delta);
         }
 
         function setMode(m) {
@@ -459,20 +479,35 @@
             } catch (e) {}
         }
 
-        function setLastScan(barcode, statusHtml) {
+        function setLastScan(barcode, statusHtml, q) {
             $('last-scan-box').innerHTML = `
-                <span class="font-mono font-bold text-white truncate"><span class="text-emerald-400 mr-1.5">x${qty}</span>${barcode}</span>
+                <span class="font-mono font-bold text-white truncate"><span class="text-emerald-400 mr-1.5">x${q || qty}</span>${barcode}</span>
                 <span class="shrink-0 ml-2">${statusHtml}</span>`;
         }
 
-        function openNewProductPrompt(barcode) {
+        function onNpPackTypeChange() {
+            const pt = $('np-pack-type').value;
+            if (pt === 'unidad' || pt === 'kilo') $('np-pack-size').value = 1;
+            else if (Number($('np-pack-size').value) <= 1) $('np-pack-size').value = 6;
+        }
+
+        function setNpPack(n) {
+            $('np-pack-size').value = n;
+            if (n > 1 && $('np-pack-type').value === 'unidad') $('np-pack-type').value = 'pack';
+            else if (n === 1 && $('np-pack-type').value === 'pack') $('np-pack-type').value = 'unidad';
+        }
+
+        function openNewProductPrompt(barcode, initialQty) {
             newProductBarcode = barcode;
             modalOpen = true;
             $('np-barcode-label').textContent = barcode;
             $('np-step-ask').classList.remove('hidden');
             $('np-form').classList.add('hidden');
             $('np-form').reset();
-            $('np-stock').value = qty || 1;
+            const q = Number(initialQty) > 0 ? Number(initialQty) : 1;
+            $('np-stock').value = q;
+            $('np-pack-type').value = 'unidad';
+            $('np-pack-size').value = 1;
             const m = $('new-product-modal');
             m.classList.remove('hidden');
             m.classList.add('flex');
@@ -498,28 +533,30 @@
             e.preventDefault();
             if (!isConnected || !targetDigits || !newProductBarcode) return;
             const name = $('np-name').value.trim();
-            const price = Number($('np-price').value);
-            const cost = Number($('np-cost').value) || 0;
+            const packType = $('np-pack-type').value || 'unidad';
+            const packSize = Math.max(1, Math.round(Number($('np-pack-size').value) || 1));
             const stock = Number($('np-stock').value);
-            const unitType = $('np-unit').value;
+            const unitType = packType === 'kilo' ? 'weight' : 'unit';
             const category = $('np-category').value.trim() || 'General';
             const brand = $('np-brand').value.trim();
-            if (!name || !(price > 0) || !(stock >= 0)) return;
+            if (!name || !(stock >= 0)) return;
 
             const code = newProductBarcode;
             db.ref(`salas/${targetDigits}/nuevosProductos`).push({
                 barcode: code,
                 name,
-                price,
-                cost,
+                packType,
+                packSize,
                 stock,
                 unitType,
                 category,
                 brand,
+                price: 0,
+                cost: 0,
                 timestamp: firebase.database.ServerValue.TIMESTAMP
             }).then(() => {
                 beep(true);
-                setLastScan(code, '<span class="text-emerald-400 font-bold">✓ Agregado</span>');
+                setLastScan(code, '<span class="text-emerald-400 font-bold">✓ Agregado</span>', stock);
                 closeNewProductModal();
             }).catch(() => {
                 beep(false);
@@ -539,13 +576,14 @@
                 return;
             }
 
+            const sentQty = qty;
             const lecturaRef = db.ref(`salas/${targetDigits}/lecturas`).push();
             const msgId = lecturaRef.key;
-            setLastScan(clean, '<span class="text-amber-300 font-medium">Enviando...</span>');
+            setLastScan(clean, '<span class="text-amber-300 font-medium">Enviando...</span>', sentQty);
 
             lecturaRef.set({
                 barcode: clean,
-                qty: qty,
+                qty: sentQty,
                 deviceId: deviceId,
                 timestamp: firebase.database.ServerValue.TIMESTAMP
             }).then(() => {
@@ -554,12 +592,12 @@
                     const res = snap.val();
                     if (res !== null) {
                         if (res.exists === false) {
-                            setLastScan(clean, '<span class="text-amber-400 font-bold">Producto nuevo</span>');
-                            openNewProductPrompt(clean);
+                            setLastScan(clean, '<span class="text-amber-400 font-bold">Producto nuevo</span>', sentQty);
+                            openNewProductPrompt(clean, sentQty);
                         } else if (res.target === 'audit' || res.target === 'inventory') {
-                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ Producto escaneado</span>');
+                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ Producto escaneado</span>', sentQty);
                         } else {
-                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ En caja</span>');
+                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ En caja</span>', sentQty);
                         }
                         ackRef.off();
                         ackRef.remove();
@@ -567,13 +605,13 @@
                 });
             }).catch(() => {
                 beep(false);
-                setLastScan(clean, '<span class="text-rose-400 font-bold">Error</span>');
+                setLastScan(clean, '<span class="text-rose-400 font-bold">Error</span>', sentQty);
             });
 
             beep(true);
             if (navigator.vibrate) try { navigator.vibrate(90); } catch (e) {}
             if (mode === 'manual') setTrigger(false);
-            if (qty !== 1) { qty = 1; $('qty-display').textContent = 'x1'; }
+            if (qty !== 1) setQty(1);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
