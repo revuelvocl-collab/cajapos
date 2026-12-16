@@ -403,18 +403,11 @@
 
         <!-- INVENTARIO -->
         <section id="view-inventory" class="view-animate hidden space-y-5">
-            <!-- Barra superior unificada de Inventario -->
+            <!-- Barra superior de Inventario -->
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs text-zinc-400">Al escanear:</span>
-                    <div class="inline-flex items-center gap-1 bg-zinc-900 p-1 rounded-xl border border-white/[0.06]">
-                        <button type="button" onclick="setInvScanAction('sum')" id="inv-scan-sum" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
-                            Sumar stock
-                        </button>
-                        <button type="button" onclick="setInvScanAction('edit')" id="inv-scan-edit" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">
-                            Editar producto
-                        </button>
-                    </div>
+                <div>
+                    <h2 class="text-base font-bold text-white">Inventario</h2>
+                    <p class="text-xs text-zinc-500">Escanea para sumar stock, edita productos o descarga tu Excel.</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -1707,14 +1700,6 @@
             }
         }
 
-        let invScanAction = 'sum';
-
-        function setInvScanAction(action) {
-            invScanAction = action === 'edit' ? 'edit' : 'sum';
-            $('inv-scan-sum').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (invScanAction === 'sum' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
-            $('inv-scan-edit').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (invScanAction === 'edit' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white');
-        }
-
         async function lookupBarcodeOnPC(rawCode) {
             const code = String(rawCode || '').trim();
             const statusEl = $('barcode-lookup-status');
@@ -2215,17 +2200,12 @@
                 playBeep('success');
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
-                    if (invScanAction === 'sum') {
-                        existing.stock = round3(existing.stock + safeQty);
-                        existing.lastCountedAt = new Date().toISOString();
-                        addProductMovement(existing, 'Conteo con pistola', safeQty, existing.stock);
-                        saveDataToStorage();
-                        refreshAllUI();
-                        showToast(`+${formatQty(safeQty, existing.unitType)} · ${existing.name}`, 'success');
-                    } else {
-                        editProduct(barcode);
-                        showToast(`Cargado: ${existing.name}`, 'info');
-                    }
+                    existing.stock = round3(existing.stock + safeQty);
+                    existing.lastCountedAt = new Date().toISOString();
+                    addProductMovement(existing, 'Conteo con pistola', safeQty, existing.stock);
+                    saveDataToStorage();
+                    refreshAllUI();
+                    showToast(`+${formatQty(safeQty, existing.unitType)} · ${existing.name}`, 'success');
                     return { ok: true, exists: true, target: 'inventory' };
                 }
                 return { ok: false, exists: false, target: 'inventory' };
