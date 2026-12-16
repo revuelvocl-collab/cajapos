@@ -40,11 +40,104 @@
                 <div id="conn-text" class="text-[11px] text-zinc-400 mt-0.5">Sin conectar</div>
             </div>
         </div>
-        <button type="button" onclick="showPinPanel()" id="btn-change-pin"
-            class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 text-xs font-semibold transition active:scale-[0.97]">
-            PIN
-        </button>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="disconnectRoom()" id="btn-disconnect"
+                class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition active:scale-[0.97]">
+                Desconectar
+            </button>
+            <button type="button" onclick="showPinPanel()" id="btn-change-pin"
+                class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-300 text-xs font-semibold transition active:scale-[0.97]">
+                PIN
+            </button>
+        </div>
     </header>
+
+    <!-- Modal: Producto Nuevo desde Celular -->
+    <div id="new-product-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="soft-enter bg-zinc-900 border border-white/[0.08] rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between border-b border-white/[0.07] pb-3">
+                <div>
+                    <span class="text-[11px] text-amber-400 font-semibold uppercase tracking-wider">Producto nuevo</span>
+                    <p id="np-barcode-label" class="text-sm font-mono font-bold text-white mt-0.5">0000000000000</p>
+                </div>
+                <button type="button" onclick="closeNewProductModal()" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Paso 1: Confirmación -->
+            <div id="np-step-ask" class="space-y-4">
+                <p class="text-sm text-zinc-200 leading-relaxed">
+                    Este código no está registrado en el inventario. ¿Deseas agregarlo ahora?
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="closeNewProductModal()" class="py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">
+                        No, omitir
+                    </button>
+                    <button type="button" onclick="showNewProductForm()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                        Sí, agregar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paso 2: Formulario rápido -->
+            <form id="np-form" onsubmit="submitNewProductFromGun(event)" class="hidden space-y-3">
+                <div>
+                    <label for="np-name" class="block text-xs font-medium text-zinc-400 mb-1">Nombre *</label>
+                    <input type="text" id="np-name" required placeholder="Ej. Bebida Cola 1.5L"
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-white outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="np-price" class="block text-xs font-medium text-zinc-400 mb-1">Precio venta ($) *</label>
+                        <input type="number" inputmode="numeric" id="np-price" required min="1" step="1" placeholder="1500"
+                            class="w-full px-3 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm font-bold text-emerald-400 outline-none">
+                    </div>
+                    <div>
+                        <label for="np-cost" class="block text-xs font-medium text-zinc-400 mb-1">Costo ($)</label>
+                        <input type="number" inputmode="numeric" id="np-cost" min="0" step="1" placeholder="0"
+                            class="w-full px-3 py-2.5 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-zinc-200 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label for="np-stock" class="block text-xs font-medium text-zinc-400 mb-1">Stock *</label>
+                        <input type="number" inputmode="decimal" id="np-stock" required min="0" step="0.001" value="1"
+                            class="w-full px-2.5 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label for="np-unit" class="block text-xs font-medium text-zinc-400 mb-1">Tipo</label>
+                        <select id="np-unit" class="w-full px-2 py-2 bg-zinc-950 border border-white/[0.08] rounded-xl text-xs text-white outline-none">
+                            <option value="unit">Unidad</option>
+                            <option value="weight">Kilo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="np-category" class="block text-xs font-medium text-zinc-400 mb-1">Categoría</label>
+                        <input type="text" id="np-category" placeholder="General"
+                            class="w-full px-2.5 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="np-brand" class="block text-xs font-medium text-zinc-400 mb-1">Marca / Proveedor</label>
+                    <input type="text" id="np-brand" placeholder="Opcional"
+                        class="w-full px-3 py-2 bg-zinc-950 border border-white/[0.08] focus:border-emerald-500 rounded-xl text-xs text-white outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeNewProductModal()" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                        Guardar producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <main class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-center gap-4">
 
@@ -144,10 +237,12 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
-        let targetDigits = '', isConnected = false, roomStatusRef = null;
+        const deviceId = 'dev_' + Math.random().toString(36).slice(2, 9);
+        let targetDigits = '', isConnected = false, roomStatusRef = null, deviceRef = null;
         let scanner = null, camActive = false, torchOn = false, wakeLock = null;
         let mode = 'auto', triggerHeld = false, qty = 1, lastCode = '', lastTime = 0;
         let pendingCode = '', pendingTime = 0;
+        let newProductBarcode = '', modalOpen = false;
 
         const $ = (id) => document.getElementById(id);
 
@@ -159,7 +254,7 @@
                 osc.connect(g); g.connect(ctx.destination);
                 osc.frequency.value = ok ? 1050 : 240;
                 g.gain.value = 0.1;
-                osc.start(); osc.stop(ctx.currentTime + (ok ? 0.08 : 0.16));
+                osc.start(); osc.stop(ctx.currentTime + (ok ? 0.08 : 0.18));
             } catch (e) {}
         }
 
@@ -177,12 +272,16 @@
         function showPinPanel() {
             $('pin-panel').classList.remove('hidden');
             $('scanner-panel').classList.add('hidden');
+            $('btn-disconnect').classList.add('hidden');
+            $('btn-change-pin').classList.remove('hidden');
             $('pin-input').focus();
         }
 
         function showScannerPanel() {
             $('pin-panel').classList.add('hidden');
             $('scanner-panel').classList.remove('hidden');
+            $('btn-disconnect').classList.remove('hidden');
+            $('btn-change-pin').classList.add('hidden');
         }
 
         function changeQty(delta) {
@@ -222,6 +321,19 @@
             }
         }
 
+        async function disconnectRoom(reason) {
+            isConnected = false;
+            if (roomStatusRef) { roomStatusRef.off(); roomStatusRef = null; }
+            if (deviceRef) {
+                try { deviceRef.off(); await deviceRef.remove(); } catch (e) {}
+                deviceRef = null;
+            }
+            await stopCamera();
+            closeNewProductModal();
+            setConnStatus('err', reason || 'Desconectado');
+            showPinPanel();
+        }
+
         function connectRoom(directDigits) {
             const digits = String(directDigits || $('pin-input').value || '').replace(/\D/g, '');
             if (digits.length !== 4) return;
@@ -231,6 +343,8 @@
             setConnStatus('wait', `Conectando a ${digits}...`);
 
             if (roomStatusRef) roomStatusRef.off();
+            if (deviceRef) { deviceRef.off(); deviceRef.remove().catch(() => {}); }
+
             roomStatusRef = db.ref(`salas/${digits}/activa`);
             roomStatusRef.on('value', (snap) => {
                 if (snap.val()) {
@@ -238,7 +352,16 @@
                         isConnected = true;
                         setConnStatus('ok', `Conectado · PIN ${digits}`);
                         showScannerPanel();
-                        db.ref(`salas/${digits}/celularConectado`).set(firebase.database.ServerValue.TIMESTAMP);
+
+                        deviceRef = db.ref(`salas/${digits}/celulares/${deviceId}`);
+                        deviceRef.set({ connectedAt: firebase.database.ServerValue.TIMESTAMP });
+                        deviceRef.onDisconnect().remove();
+                        deviceRef.on('value', (ds) => {
+                            if (isConnected && ds.val() === null) {
+                                disconnectRoom('Desconectado desde la caja');
+                            }
+                        });
+
                         beep(true);
                         if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}
                         if (!camActive) startCamera();
@@ -269,6 +392,7 @@
                     { facingMode: 'environment' },
                     { fps: 10, qrbox: { width: 250, height: 140 } },
                     (code) => {
+                        if (modalOpen) return;
                         const clean = String(code || '').trim();
                         if (!clean) return;
                         if (mode === 'auto') {
@@ -331,6 +455,67 @@
                 <span class="shrink-0 ml-2">${statusHtml}</span>`;
         }
 
+        function openNewProductPrompt(barcode) {
+            newProductBarcode = barcode;
+            modalOpen = true;
+            $('np-barcode-label').textContent = barcode;
+            $('np-step-ask').classList.remove('hidden');
+            $('np-form').classList.add('hidden');
+            $('np-form').reset();
+            $('np-stock').value = qty || 1;
+            const m = $('new-product-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            beep(false);
+            if (navigator.vibrate) try { navigator.vibrate([100, 60, 100]); } catch (e) {}
+        }
+
+        function showNewProductForm() {
+            $('np-step-ask').classList.add('hidden');
+            $('np-form').classList.remove('hidden');
+            setTimeout(() => $('np-name').focus(), 60);
+        }
+
+        function closeNewProductModal() {
+            modalOpen = false;
+            newProductBarcode = '';
+            const m = $('new-product-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function submitNewProductFromGun(e) {
+            e.preventDefault();
+            if (!isConnected || !targetDigits || !newProductBarcode) return;
+            const name = $('np-name').value.trim();
+            const price = Number($('np-price').value);
+            const cost = Number($('np-cost').value) || 0;
+            const stock = Number($('np-stock').value);
+            const unitType = $('np-unit').value;
+            const category = $('np-category').value.trim() || 'General';
+            const brand = $('np-brand').value.trim();
+            if (!name || !(price > 0) || !(stock >= 0)) return;
+
+            const code = newProductBarcode;
+            db.ref(`salas/${targetDigits}/nuevosProductos`).push({
+                barcode: code,
+                name,
+                price,
+                cost,
+                stock,
+                unitType,
+                category,
+                brand,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => {
+                beep(true);
+                setLastScan(code, '<span class="text-emerald-400 font-bold">✓ Agregado</span>');
+                closeNewProductModal();
+            }).catch(() => {
+                beep(false);
+            });
+        }
+
         function sendCode(code) {
             const clean = String(code || '').trim();
             if (!clean) return;
@@ -351,16 +536,19 @@
             lecturaRef.set({
                 barcode: clean,
                 qty: qty,
+                deviceId: deviceId,
                 timestamp: firebase.database.ServerValue.TIMESTAMP
             }).then(() => {
                 const ackRef = db.ref(`salas/${targetDigits}/confirmaciones/${msgId}`);
                 ackRef.on('value', (snap) => {
                     const res = snap.val();
                     if (res !== null) {
-                        const ok = res.ok !== false;
-                        setLastScan(clean, ok
-                            ? '<span class="text-emerald-400 font-bold">✓ En caja</span>'
-                            : '<span class="text-amber-400 font-bold">Nuevo producto</span>');
+                        if (res.exists === false) {
+                            setLastScan(clean, '<span class="text-amber-400 font-bold">Producto nuevo</span>');
+                            openNewProductPrompt(clean);
+                        } else {
+                            setLastScan(clean, '<span class="text-emerald-400 font-bold">✓ En caja</span>');
+                        }
                         ackRef.off();
                         ackRef.remove();
                     }

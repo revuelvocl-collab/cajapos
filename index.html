@@ -200,9 +200,13 @@
                 </div>
 
                 <p class="text-[11px] text-zinc-400 leading-relaxed">
-                    Escanea este QR con tu celular para usarlo como pistola.
+                    Escanea este QR con uno o varios celulares para usarlos como pistola al mismo tiempo.
                 </p>
             </div>
+
+            <button type="button" id="btn-disconnect-guns" onclick="disconnectAllGuns()" class="hidden w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+                Desconectar celulares
+            </button>
         </div>
     </div>
 
@@ -367,10 +371,7 @@
                         </label>
                     </div>
 
-                    <div class="pt-4 border-t border-white/[0.06]">
-                        <span class="block text-[11px] font-medium text-zinc-500 uppercase tracking-wider mb-2.5">Acceso rápido</span>
-                        <div id="pos-quick-products" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
-                    </div>
+                    <div id="pos-search-results" class="hidden flex-wrap gap-1.5 pt-2 border-t border-white/[0.06] max-h-40 overflow-y-auto"></div>
                 </div>
 
                 <!-- Panel Derecho: Venta Actual -->
@@ -447,7 +448,10 @@
                         <span id="audit-count-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-md bg-amber-500/20 text-amber-300 font-bold tabular-nums">0</span>
                     </button>
                 </div>
-                <span class="text-xs text-zinc-500 hidden sm:inline">Usa la pistola o cámara para escanear códigos directamente</span>
+                <button type="button" onclick="exportDetailedInventoryExcel()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-zinc-200 text-xs font-semibold transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Excel detallado</span>
+                </button>
             </div>
 
             <!-- SUB-VISTA 1: CATÁLOGO DE PRODUCTOS -->
@@ -1249,12 +1253,14 @@
         }
 
         function showSearchResults(list, query) {
-            const container = $('pos-quick-products');
+            const container = $('pos-search-results');
             if (!container) return;
-            container.innerHTML = `<div class="w-full text-xs text-amber-400 mb-1">Resultados para "${escapeHTML(query)}" <button type="button" onclick="renderQuickProducts()" class="ml-2 text-zinc-400 underline">Ver todos</button></div>` +
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            container.innerHTML = `<div class="w-full text-xs text-amber-400 mb-1 flex items-center justify-between"><span>Resultados para "${escapeHTML(query)}"</span><button type="button" onclick="renderQuickProducts()" class="text-zinc-400 hover:text-white underline">Cerrar</button></div>` +
                 list.slice(0, 20).map(p => `
                 <button type="button" onclick="processPosBarcodeOrSearch(${jsArg(p.barcode)}); renderQuickProducts();"
-                    class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-xs text-amber-100 transition flex items-center gap-1.5">
+                    class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-white/[0.08] text-xs text-zinc-100 transition flex items-center gap-1.5">
                     <span class="truncate max-w-[140px]">${escapeHTML(p.name)}</span>
                     <span class="text-emerald-400 font-bold tabular-nums">${formatCLP(p.price)}</span>
                 </button>`).join('');
@@ -1534,19 +1540,11 @@
         }
 
         function renderQuickProducts() {
-            const container = $('pos-quick-products');
+            const container = $('pos-search-results');
             if (!container) return;
-            if (products.length === 0) {
-                container.innerHTML = '<span class="text-xs text-zinc-600">Agrega productos en Inventario para verlos aquí.</span>';
-                return;
-            }
-            const ordered = products.slice().sort((a, b) => (b.lastSoldAt || '').localeCompare(a.lastSoldAt || ''));
-            container.innerHTML = ordered.slice(0, 12).map(p => `
-                <button type="button" onclick="processPosBarcodeOrSearch(${jsArg(p.barcode)})"
-                    class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-white/[0.07] text-xs text-zinc-200 transition active:scale-[0.98] flex items-center gap-1.5">
-                    <span class="truncate max-w-[120px]">${escapeHTML(p.name)}</span>
-                    <span class="text-emerald-400 font-bold tabular-nums">${formatCLP(p.price)}</span>
-                </button>`).join('');
+            container.innerHTML = '';
+            container.classList.add('hidden');
+            container.classList.remove('flex');
         }
 
         function updateUnitTypeLabels() {
@@ -2092,6 +2090,57 @@
             return true;
         }
 
+        function exportDetailedInventoryExcel() {
+            if (!requireXLSX()) return;
+            const inv = products.map(p => {
+                const marginUnit = (p.cost > 0 && p.price > 0) ? (p.price - p.cost) : 0;
+                const marginPct = (p.cost > 0 && p.price > 0) ? Math.round((marginUnit / p.price) * 100) + '%' : '';
+                const status = p.stock <= 0 ? 'Sin stock' : (isLowStock(p) ? 'Stock bajo' : 'OK');
+                return {
+                    Codigo: p.barcode,
+                    Nombre: p.name,
+                    Categoria: p.category || 'General',
+                    Marca: p.brand || '',
+                    Tipo: p.unitType === 'weight' ? 'kg' : 'unidad',
+                    PrecioVenta: p.price,
+                    Costo: p.cost || 0,
+                    GananciaUnitaria: marginUnit,
+                    Margen: marginPct,
+                    StockActual: p.stock,
+                    StockMinimo: p.minStock === undefined ? 5 : p.minStock,
+                    EstadoStock: status,
+                    ValorTotalCosto: Math.round((p.cost || 0) * p.stock),
+                    ValorTotalVenta: Math.round(p.price * p.stock),
+                    GananciaPotencial: Math.round(marginUnit * p.stock),
+                    UltimoConteo: p.lastCountedAt ? new Date(p.lastCountedAt).toLocaleString('es-CL') : '',
+                    UltimaVenta: p.lastSoldAt ? new Date(p.lastSoldAt).toLocaleString('es-CL') : '',
+                    Notas: p.notes || ''
+                };
+            });
+
+            const movs = [];
+            products.forEach(p => {
+                (p.movements || []).forEach(m => {
+                    movs.push({
+                        Fecha: new Date(m.date).toLocaleString('es-CL'),
+                        Codigo: p.barcode,
+                        Producto: p.name,
+                        Motivo: m.reason,
+                        Cambio: m.delta,
+                        StockResultante: m.stock
+                    });
+                });
+            });
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inv.length ? inv : [{ Codigo: '' }]), 'Inventario_Detallado');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movs.length ? movs : [{ Fecha: '' }]), 'Movimientos');
+            try {
+                XLSX.writeFile(wb, `Inventario_Detallado_${nowStamp()}.xlsx`);
+                showToast('Excel detallado descargado', 'success');
+            } catch (e) { showToast('No se pudo descargar el Excel.', 'error'); }
+        }
+
         function exportToExcel() {
             if (!requireXLSX()) return;
             const inv = products.map(p => ({
@@ -2297,10 +2346,14 @@
             return String(Math.floor(1000 + Math.random() * 9000));
         }
 
+        let hostNewProductsRef = null;
+        let connectedDevicesCount = 0;
+
         function initFirebaseHostRoom(forceNew) {
             if (hostReadingsRef) hostReadingsRef.off();
+            if (hostNewProductsRef) hostNewProductsRef.off();
             if (hostRoomRef) {
-                hostRoomRef.child('celularConectado').off();
+                hostRoomRef.child('celulares').off();
                 if (forceNew) hostRoomRef.remove();
             }
 
@@ -2316,14 +2369,29 @@
             hostRoomRef.update({ activa: true, creadaEn: firebase.database.ServerValue.TIMESTAMP });
             hostRoomRef.child('activa').onDisconnect().set(false);
 
-            hostRoomRef.child('celularConectado').on('value', (snap) => {
-                if (snap.val()) {
+            hostRoomRef.child('celulares').on('value', (snap) => {
+                const val = snap.val();
+                const count = val ? Object.keys(val).length : 0;
+                const prev = connectedDevicesCount;
+                connectedDevicesCount = count;
+                const btnDisc = $('btn-disconnect-guns');
+
+                if (count > 0) {
                     $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-                    $('header-remote-badge').textContent = 'Listo';
+                    $('header-remote-badge').textContent = count === 1 ? '1 listo' : `${count} listos`;
                     $('modal-remote-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-                    $('modal-remote-status-text').textContent = 'Celular conectado';
-                    playBeep('cash');
-                    showToast('Pistola conectada', 'success');
+                    $('modal-remote-status-text').textContent = count === 1 ? '1 celular conectado' : `${count} celulares conectados`;
+                    if (btnDisc) btnDisc.classList.remove('hidden');
+                    if (count > prev) {
+                        playBeep('cash');
+                        showToast(count === 1 ? 'Pistola conectada' : `${count} pistolas conectadas`, 'success');
+                    }
+                } else {
+                    $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+                    $('header-remote-badge').textContent = hostPin;
+                    $('modal-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                    $('modal-remote-status-text').textContent = 'Esperando celular...';
+                    if (btnDisc) btnDisc.classList.add('hidden');
                 }
             });
 
@@ -2332,17 +2400,48 @@
                 const data = snap.val();
                 const msgId = snap.key;
                 if (!data || !data.barcode) return;
-                const ok = handleIncomingRemoteBarcode(data.barcode, Number(data.qty) || 1);
-                hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!ok });
+                const res = handleIncomingRemoteBarcode(data.barcode, Number(data.qty) || 1);
+                hostRoomRef.child(`confirmaciones/${msgId}`).set({ ok: !!res.ok, exists: !!res.exists });
+                snap.ref.remove();
+            });
+
+            hostNewProductsRef = hostRoomRef.child('nuevosProductos');
+            hostNewProductsRef.on('child_added', (snap) => {
+                const data = snap.val();
+                if (!data || !data.barcode || !data.name) return;
+                const prod = normalizeProduct(data);
+                const exIdx = products.findIndex(p => p.barcode === prod.barcode);
+                if (exIdx !== -1) {
+                    const newStock = round3(products[exIdx].stock + prod.stock);
+                    products[exIdx] = { ...products[exIdx], ...prod, stock: newStock };
+                    addProductMovement(products[exIdx], 'Agregado desde celular', prod.stock, newStock);
+                } else {
+                    addProductMovement(prod, 'Agregado desde celular', prod.stock, prod.stock);
+                    products.unshift(prod);
+                }
+                saveDataToStorage();
+                refreshAllUI();
+                playBeep('cash');
+                showToast(`Producto agregado: ${prod.name}`, 'success');
                 snap.ref.remove();
             });
         }
 
+        function disconnectAllGuns() {
+            if (hostRoomRef) {
+                hostRoomRef.child('celulares').remove();
+            }
+            regenerateHostRoom();
+            showToast('Celulares desconectados', 'info');
+        }
+
         function regenerateHostRoom() {
+            connectedDevicesCount = 0;
             initFirebaseHostRoom(true);
             $('header-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
             $('modal-remote-dot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
             $('modal-remote-status-text').textContent = 'Esperando celular...';
+            $('btn-disconnect-guns')?.classList.add('hidden');
             showToast('Nuevo PIN generado', 'info');
         }
 
@@ -2375,35 +2474,43 @@
             }
         }
 
+        function productExistsForBarcode(barcode) {
+            if (products.some(p => p.barcode === barcode)) return true;
+            const sd = decodeScaleBarcode(barcode);
+            return !!(sd && findProductByPlu(sd.plu));
+        }
+
         function handleIncomingRemoteBarcode(rawBarcode, qty) {
             const barcode = String(rawBarcode).trim();
             const safeQty = Math.max(0.001, Number(qty) || 1);
-            if (!barcode) return false;
+            if (!barcode) return { ok: false, exists: false };
+
+            const exists = productExistsForBarcode(barcode);
+            if (!exists) {
+                playBeep('error');
+                showToast(`Producto nuevo escaneado: ${barcode}`, 'warning');
+                return { ok: false, exists: false };
+            }
 
             const invVisible = !$('view-inventory').classList.contains('hidden');
             if (invVisible && invSubMode === 'audit') {
-                return addToAuditByQuery(barcode, safeQty);
+                return { ok: addToAuditByQuery(barcode, safeQty), exists: true };
             } else if (invVisible) {
                 playBeep('success');
                 const existing = products.find(p => p.barcode === barcode);
                 if (existing) {
                     editProduct(barcode);
                     showToast(`Cargado: ${existing.name}`, 'info');
-                    return true;
-                } else {
-                    $('prod-barcode').value = barcode;
-                    if (safeQty > 1) $('prod-stock').value = safeQty;
-                    showToast(`Código: ${barcode}`, 'success');
-                    $('prod-name').focus();
-                    return false;
+                    return { ok: true, exists: true };
                 }
+                return { ok: false, exists: false };
             } else {
                 if ($('view-pos').classList.contains('hidden')) switchTab('pos');
                 const prod = products.find(p => p.barcode === barcode);
                 if (prod && prod.unitType !== 'weight' && safeQty !== 1) {
-                    return addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty));
+                    return { ok: addItemToCartDirect(prod, safeQty, Math.round(prod.price * safeQty)), exists: true };
                 }
-                return processPosBarcodeOrSearch(barcode);
+                return { ok: processPosBarcodeOrSearch(barcode), exists: true };
             }
         }
     </script>
